@@ -49,4 +49,4 @@ services:
       - key: CORS_ORIGINS
         value: http://localhost:3000
       - key: CORS_ORIGIN_REGEX
-        value: https://anchorline-capital[a-z0-9-]*\.vercel\.app
+        value: https://anchorline-capital-(six|[a-z0-9]+-mesa-ai-class)\.vercel\.app
