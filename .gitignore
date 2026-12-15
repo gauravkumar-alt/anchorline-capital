@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite
+# node
+node_modules/
+.next/
+out/
+frontend/.vercel
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+# local launch config contains machine paths
+.claude/

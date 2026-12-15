@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { min-height: 100%; color: #1c1b19; }
+body { background: radial-gradient(1200px 600px at 20% -10%, #faf9f7 0%, transparent 60%), linear-gradient(180deg, #f1efec 0%, #e9e7e3 100%); background-attachment: fixed; }
+.num { font-variant-numeric: tabular-nums; }
+.display { letter-spacing: -0.045em; font-weight: 700; line-height: 0.95; }
+a.src { color: #2f5cc0; text-decoration: underline; text-decoration-color: rgba(47, 92, 192, 0.35); text-underline-offset: 3px; }
+a.src:hover { text-decoration-color: currentColor; }
+.glass { background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+@keyframes shimmer { 0% { opacity: .55 } 50% { opacity: 1 } 100% { opacity: .55 } }
+.shimmer { animation: shimmer 1.6s ease-in-out infinite; }

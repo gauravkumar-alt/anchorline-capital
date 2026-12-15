@@ -1,0 +1,505 @@
+"use client";
+
+import { useState } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
+import { Badge, Card, CategoryBar, CheckRow, ConnectionNote, DarkBars, Display, Dot, Empty, EquityChart, Kpi, Meter, PALETTE, Pebbles, Ring, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
+import { api, fmtNum, fmtPct, fmtTime, fmtUsd, signClass } from "@/lib/api";
+
+const TABS = ["Overview", "Trades & decisions", "News intelligence", "Sources & learning", "Configuration & email", "Operations"] as const;
+
+const statusTone = (s: string) =>
+  ({ filled: "green", submitted: "blue", approved: "blue", rejected: "red", failed: "red", no_trade: "slate", not_filled: "amber" } as any)[s] || "slate";
+
+export default function Karthik() {
+  const { data, error, loading } = useApi<any>("/api/karthik/overview", "investment_head", 60_000);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
+  const [detail, setDetail] = useState<any>(null);
+  const openDecision = async (id: number) => setDetail(await api(`/api/karthik/decisions/${id}`));
+
+  return (
+    <Shell title="Investment Head · Karthik" tabs={TABS} active={tab} onTab={setTab}>
+      <StatusGate loading={loading} error={error}>
+        {data && (
+          <>
+            {tab === "Overview" && <Overview d={data} onDecision={openDecision} />}
+            {tab !== "Overview" && <div className="mb-4 flex justify-end"><ConnectionNote account={data.account} /></div>}
+            {tab === "Trades & decisions" && <Trades d={data} onDecision={openDecision} />}
+            {tab === "News intelligence" && <News />}
+            {tab === "Sources & learning" && <Sources d={data} />}
+            {tab === "Configuration & email" && <Config d={data} />}
+            {tab === "Operations" && <Ops d={data} />}
+            {detail && <DecisionDrawer d={detail} onClose={() => setDetail(null)} />}
+          </>
+        )}
+      </StatusGate>
+    </Shell>
+  );
+}
+
+/* ---------- helpers for the overview ---------- */
+const IST = "Asia/Kolkata";
+const istDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: IST });
+const etDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const istClock = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit" });
+
+/** Regular US session for the ET calendar date of `now` (the pilot week is all in EST, UTC-5). */
+function sessionTimes(now: Date, cfg: any) {
+  const day = etDate(now);
+  const wd = new Date(`${day}T12:00:00Z`).getUTCDay();
+  const open = new Date(`${day}T14:30:00Z`), close = new Date(`${day}T21:00:00Z`);
+  const m = (x: number) => x * 60_000;
+  return {
+    day, weekend: wd === 0 || wd === 6, open, close,
+    report: new Date(open.getTime() - m(cfg.report_lead_minutes ?? 60)),
+    cutoff: new Date(close.getTime() - m(cfg.entry_cutoff_minutes_before_close ?? 30)),
+    exits: new Date(close.getTime() - m((cfg.exit_buffer_minutes ?? 20) + 10)),
+  };
+}
+
+function Overview({ d, onDecision }: { d: any; onDecision: (id: number) => void }) {
+  const a = d.account, r = d.risk, h = d.health, cfg = d.config.values;
+  const now = new Date();
+  const s = sessionTimes(now, cfg);
+  const buys = d.decisions.filter((x: any) => x.decision === "BUY").length;
+  const noTrade = d.decisions.filter((x: any) => x.decision !== "BUY" && x.purpose !== "exit").length;
+  const pct = d.target.target ? Math.round((d.target.completed / d.target.target) * 100) : 0;
+  const legend = [
+    { label: "Completed round trips", n: d.target.completed, color: PALETTE.sand },
+    { label: "Open positions", n: d.positions.length, color: PALETTE.tang },
+    { label: "Buy decisions", n: buys, color: PALETTE.blush },
+    { label: "No-trade decisions", n: noTrade, color: PALETTE.sage },
+  ];
+
+  // pilot week strip: decisions per IST day
+  const perDay: Record<string, number> = {};
+  d.decisions.forEach((x: any) => { const k = istDate(new Date(x.created_at)); perDay[k] = (perDay[k] || 0) + 1; });
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(Date.UTC(2026, 11, 14 + i, 6));
+    const key = dt.toISOString().slice(0, 10);
+    return { key, wd: dt.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }), n: dt.getUTCDate(), count: perDay[key] || 0, weekend: i >= 5 };
+  });
+  const maxDay = Math.max(1, ...days.map((x) => x.count));
+  const today = istDate(now);
+
+  const lastReport = h.email.last_report_at ? new Date(h.email.last_report_at) : null;
+  const reportToday = lastReport && etDate(lastReport) === s.day ? h.email.last_report_status : null;
+
+  const invested = (d.positions || []).map((p: any, i: number) => ({ label: p.ticker, value: (p.qty || 0) * (p.current_price || p.entry_price || 0), color: SERIES[(i + 1) % SERIES.length] }));
+  const cash = a.cash ?? 0;
+  const equity = a.equity ?? 0;
+
+  return (
+    <div className="space-y-5">
+      {/* hero */}
+      <Card pad={false}>
+        <div className="grid items-center gap-6 px-8 py-8 md:grid-cols-[1.3fr_auto_1fr]">
+          <div>
+            <h1 className="text-[40px] font-bold leading-[1.05] tracking-tight text-ink-950 md:text-[46px]">{greeting("Karthik")}</h1>
+            <p className="mt-3 text-[14px] text-ink-500">
+              {now.toLocaleDateString("en-GB", { timeZone: IST, weekday: "short", day: "numeric", month: "short" })} ·{" "}
+              {s.weekend ? "US market closed today" : now < s.open ? `Market opens ${istClock(s.open)} IST` : now < s.close ? `Market open until ${istClock(s.close)} IST` : "Session closed"} · Alpaca paper only
+            </p>
+            <div className="mt-4"><ConnectionNote account={a} /></div>
+          </div>
+          <div className="hidden md:block"><Pebbles colors={legend.map((l) => l.color)} /></div>
+          <div>
+            <Display>{pct}%</Display>
+            <div className="mt-2 text-[14px] text-ink-500">{d.target.completed} of {d.target.target} round trips · never forced</div>
+            <div className="mt-4 space-y-2">
+              {legend.map((l) => <div key={l.label} className="flex items-center gap-3 text-[14px] text-ink-800"><Dot color={l.color} />{l.label}<span className="num ml-auto pr-2 font-semibold">{l.n}</span></div>)}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* pilot week */}
+      <div>
+        <div className="mb-3 flex items-center gap-3">
+          <span className="glass rounded-full border border-white px-4 py-2 text-[13px] font-medium shadow-pill">Pilot week · 14 – 18 Dec</span>
+          <span className="text-[12px] text-ink-500">Rings show how many decisions the agent made each day (IST)</span>
+        </div>
+        <div className="grid grid-cols-4 gap-3 sm:grid-cols-7">
+          {days.map((x) => {
+            const isToday = x.key === today;
+            return (
+              <div key={x.key} className={`flex flex-col items-center gap-2 rounded-[22px] border px-2 py-4 shadow-soft ${isToday ? "border-ink-950 bg-ink-950 text-white" : "glass border-white"} ${x.weekend && !isToday ? "opacity-60" : ""}`}>
+                <span className={`text-[12px] font-medium ${isToday ? "text-white/80" : "text-ink-500"}`}>{x.wd}</span>
+                <Ring value={x.count} max={maxDay} label={x.n} dark={isToday} />
+                <span className={`text-[11px] ${isToday ? "text-white/70" : "text-ink-400"}`}>{x.weekend ? "closed" : `${x.count} decision${x.count === 1 ? "" : "s"}`}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* schedule · risk · coming up */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Today's session" right={s.weekend ? "weekend" : `${s.day} · times in IST`}>
+          {s.weekend ? <Empty>No US session today. The agent keeps reading news and resumes at the next open.</Empty> : (
+            <div className="-mt-1">
+              <CheckRow done={reportToday === "sent"} time={istClock(s.report)} title="Pre-market daily report"
+                note={reportToday ? `status: ${reportToday}` : "not sent yet"} />
+              <CheckRow done={now >= s.open} time={istClock(s.open)} title="Market opens · agent starts trading" />
+              <CheckRow done={now >= s.cutoff} time={istClock(s.cutoff)} title="Last time for new entries" />
+              <CheckRow done={now >= s.exits} time={istClock(s.exits)} title="Positions due today are sold" />
+              <CheckRow done={now >= s.close} time={istClock(s.close)} title="Market closes · records reconciled" />
+              <p className="pt-2 text-[11px] text-ink-400">Ticks follow the clock; the report tick needs a confirmed send. The agent itself uses Alpaca's market calendar.</p>
+            </div>
+          )}
+        </Card>
+        <Card title="Risk limits" right={r.emergency_halt ? <Badge tone="red">Emergency halt</Badge> : null}>
+          <div className="-mt-1">
+            <Meter label="Invested" value={r.exposure_pct} max={r.max_total_exposure_pct} />
+            <Meter label="Open positions" value={r.open_positions} max={r.max_positions} unit="" />
+            <Meter label="Daily loss" value={r.daily_pl_pct === null || r.daily_pl_pct === undefined ? null : Math.max(-r.daily_pl_pct, 0)} max={r.max_daily_loss_pct} />
+            {r.per_ticker.map((p: any) => <Meter key={p.ticker} label={p.ticker} value={p.pct} max={r.single_stock_cap_pct} hard />)}
+            <div className="pt-3">
+              {r.reconciliation_halt ? <Badge tone="red">Reconciliation halt: {r.reconciliation_halt}</Badge>
+                : !h.reconciliation ? <Badge tone="amber">Reconciliation not yet run</Badge>
+                : h.reconciliation.ok ? <Badge tone="green">Broker and records match · {fmtTime(h.reconciliation.at)}</Badge>
+                : <Badge tone="red">Reconciliation mismatch</Badge>}
+            </div>
+          </div>
+        </Card>
+        <div className="space-y-5">
+          <Card title="Coming up" right="mandatory exits">
+            {d.positions.length ? d.positions.map((p: any) => (
+              <div key={p.ticker} className="flex items-center justify-between border-t border-ink-950/[0.06] py-2.5 text-[14px] first:border-0">
+                <span className="font-semibold">{p.ticker}</span><span className="text-[13px] text-ink-500">sell by {p.exit_deadline_ist || "—"}</span>
+              </div>)) : <Empty>No positions to close. Every position must be sold before its third trading day ends.</Empty>}
+          </Card>
+          <Card title="Agent status">
+            <div className="-mt-1 space-y-2.5 text-[14px]">
+              {[
+                ["Scheduler", h.scheduler.stale ? "not running" : "running", !h.scheduler.stale, h.scheduler.last_tick ? fmtTime(h.scheduler.last_tick.at) : "never"],
+                ["Alpaca paper", h.alpaca.ok ? "connected" : "down", h.alpaca.ok, ""],
+                ["News sources", `${h.news_sources.available}/${h.news_sources.total} up`, h.news_sources.available === h.news_sources.total, ""],
+                ["Gemini", h.gemini.last_issue ? "recent issue" : "ok", !h.gemini.last_issue, ""],
+                ["Email (Gmail relay)", h.email.relay_last_seen ? "connected" : "not set up", !!h.email.relay_last_seen, h.email.relay_last_seen ? fmtTime(h.email.relay_last_seen.at) : ""],
+              ].map(([k, v, ok, sub]: any) => (
+                <div key={k} className="flex items-center gap-3"><Dot color={ok ? PALETTE.sage : PALETTE.tang} /><span className="text-ink-700">{k}</span>
+                  <span className="ml-auto text-right font-medium">{v}{sub && <span className="block text-[11px] font-normal text-ink-400">{sub}</span>}</span></div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* money */}
+      <Card pad={false}>
+        <div className="grid gap-6 px-8 py-7 lg:grid-cols-[auto_1fr]">
+          <div>
+            <div className="text-[13px] text-ink-500">Portfolio equity</div>
+            <Display>{fmtUsd(equity, 0)}</Display>
+            <div className="mt-2 text-[13px] text-ink-500">Started {fmtUsd(d.starting_equity, 0)} · return <span className={signClass(d.pnl.total_return_pct)}>{fmtPct(d.pnl.total_return_pct)}</span></div>
+          </div>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Kpi label="Cash" value={fmtUsd(cash, 0)} sub="never borrowed" />
+              <Kpi label="Invested" value={fmtUsd(a.long_market_value ?? 0, 0)} />
+              <Kpi label="Realised P&L" value={fmtUsd(d.pnl.realized)} tone={signClass(d.pnl.realized)} />
+              <Kpi label="Unrealised P&L" value={fmtUsd(d.pnl.unrealized)} tone={signClass(d.pnl.unrealized)} />
+            </div>
+            <StackBar parts={[...invested, { label: "Cash", value: cash, color: PALETTE.sand }]} empty="Broker not connected." />
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Equity curve" className="lg:col-span-2"><EquityChart points={d.equity_curve} /></Card>
+        <Card title="Where the money is">
+          <div className="-mt-1">
+            {invested.map((p: any) => <CategoryBar key={p.label} label={p.label} value={fmtUsd(p.value, 0)} pct={equity ? (p.value / equity) * 100 : 0} color={p.color} />)}
+            <CategoryBar label="Cash" value={fmtUsd(cash, 0)} pct={equity ? (cash / equity) * 100 : 0} color={PALETTE.sand} />
+            <p className="pt-2 text-[11px] text-ink-400">No single stock may exceed 10% of equity. This limit cannot be changed by email.</p>
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="Open positions" className="lg:col-span-2" right="click a row for the full thesis">
+          <Table rows={d.positions} empty="No open positions. The agent only buys when news, score and every risk check agree." onRow={(p) => p.decision_id && onDecision(p.decision_id)} cols={[
+            { h: "Ticker", r: (p) => <span className="font-semibold">{p.ticker}</span> },
+            { h: "Status", r: (p) => <Badge tone={p.status === "open" ? "green" : "amber"}>{p.status}</Badge> },
+            { h: "Qty", r: (p) => fmtNum(p.qty), cls: "num text-right" },
+            { h: "Entry", r: (p) => fmtUsd(p.entry_price), cls: "num text-right" },
+            { h: "Last", r: (p) => fmtUsd(p.current_price), cls: "num text-right" },
+            { h: "Unrealised", r: (p) => <span className={signClass(p.unrealized_pl)}>{fmtUsd(p.unrealized_pl)}</span>, cls: "num text-right" },
+            { h: "Stop / target", r: (p) => `${fmtUsd(p.stop_price)} / ${fmtUsd(p.target_price)}`, cls: "num" },
+            { h: "Sell by", r: (p) => p.exit_deadline_ist || "—" },
+            { h: "Catalyst", r: (p) => p.news_url ? <a className="src" href={p.news_url} target="_blank" rel="noreferrer">{p.news_source}</a> : "—" },
+          ]} />
+        </Card>
+        <Card title="Decisions per day" right="pilot week">
+          <DarkBars data={days.filter((x) => !x.weekend).map((x) => ({ day: `${x.wd} ${x.n}`, decisions: x.count }))} x="day" y="decisions" />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Trades({ d, onDecision }: { d: any; onDecision: (id: number) => void }) {
+  const rejected = d.decisions.filter((x: any) => x.status === "rejected");
+  return (
+    <div className="space-y-4">
+      <Card title={`Completed round trips (${d.completed_trades.length})`} right={<span className="text-[11px] text-ink-500">Broker-confirmed entry and exit fills only</span>}>
+        <Table rows={d.completed_trades} empty="No completed trades yet. Trades are only counted after Alpaca confirms both the opening and closing fills."
+          onRow={(c) => c.decision_id && onDecision(c.decision_id)} cols={[
+            { h: "Ticker", r: (c) => <span className="font-semibold">{c.ticker}</span> },
+            { h: "Entry", r: (c) => `${fmtUsd(c.entry_price)} · ${fmtTime(c.entry_at)}`, cls: "num" },
+            { h: "Exit", r: (c) => `${fmtUsd(c.exit_price)} · ${fmtTime(c.exit_at)}`, cls: "num" },
+            { h: "Qty", r: (c) => fmtNum(c.qty), cls: "num text-right" },
+            { h: "P&L", r: (c) => <span className={signClass(c.realized_pnl)}>{fmtUsd(c.realized_pnl)} ({fmtPct(c.return_pct)})</span>, cls: "num text-right" },
+            { h: "Exit reason", r: (c) => <Badge>{c.exit_reason}</Badge> },
+            { h: "Score", r: (c) => fmtNum(c.quality_score, 1), cls: "num text-right" },
+            { h: "News", r: (c) => c.news_url ? <a className="src" href={c.news_url} target="_blank" rel="noreferrer">{c.news_headline?.slice(0, 70)}</a> : "—" },
+          ]} />
+      </Card>
+      <Card title={`Risk-engine rejections (${rejected.length})`}>
+        <Table rows={rejected} empty="No trades rejected by the risk engine." onRow={(x) => onDecision(x.id)} cols={[
+          { h: "Time", r: (x) => fmtTime(x.created_at) }, { h: "Ticker", r: (x) => x.ticker },
+          { h: "Rule", r: (x) => <Badge tone="red">{x.rejection_rule}</Badge> }, { h: "Detail", r: (x) => x.rejection_reason },
+          { h: "Score", r: (x) => fmtNum(x.quality_score, 1), cls: "num text-right" },
+        ]} />
+      </Card>
+      <Card title="All decisions (latest 150)" right={<span className="text-[11px] text-ink-500">Click a row for thesis, AI analysis, score breakdown and every risk check</span>}>
+        <Table rows={d.decisions} empty="No decisions yet." onRow={(x) => onDecision(x.id)} cols={[
+          { h: "Time", r: (x) => fmtTime(x.created_at) }, { h: "Ticker", r: (x) => <span className="font-semibold">{x.ticker}</span> },
+          { h: "Decision", r: (x) => <Badge tone={x.decision === "BUY" ? "blue" : x.decision === "SELL" ? "amber" : "slate"}>{x.decision}</Badge> },
+          { h: "Purpose", r: (x) => x.purpose }, { h: "Status", r: (x) => <Badge tone={statusTone(x.status)}>{x.status}</Badge> },
+          { h: "Score", r: (x) => fmtNum(x.quality_score, 1), cls: "num text-right" },
+          { h: "Reason / thesis", r: (x) => <span className="text-ink-600">{(x.rejection_reason || x.thesis || "").slice(0, 120)}</span> },
+          { h: "Source", r: (x) => x.event ? <a className="src" href={x.event.url} target="_blank" rel="noreferrer">{x.event.source}</a> : "—" },
+        ]} />
+      </Card>
+    </div>
+  );
+}
+
+function News() {
+  const { data, error, loading } = useApi<any[]>("/api/karthik/news?limit=250", "investment_head", 120_000);
+  return (
+    <Card title="News intelligence feed" right={<span className="text-[11px] text-ink-500">Headlines, metadata and links only — original articles remain with the publisher</span>}>
+      <StatusGate loading={loading} error={error}>
+        <Table rows={data || []} empty="No news ingested yet." cols={[
+          { h: "Published", r: (e) => fmtTime(e.published_at) },
+          { h: "Source", r: (e) => <span>{e.source}<div className="text-[10px] text-ink-400">{e.category}</div></span> },
+          { h: "Ticker", r: (e) => e.ticker || "—" },
+          { h: "Headline", r: (e) => <a className="src" href={e.url} target="_blank" rel="noreferrer">{e.headline}</a> },
+          { h: "Status", r: (e) => <div className="space-x-1">
+              {e.is_stale && <Badge tone="amber">stale</Badge>}
+              {e.duplicate_status !== "original" && <Badge>{e.duplicate_status}</Badge>}
+              {e.verification_status === "corroborated" && <Badge tone="green">corroborated</Badge>}
+              <Badge tone={e.prefilter_status === "selected" ? "blue" : "slate"}>{e.prefilter_status}</Badge></div> },
+          { h: "Analysis", r: (e) => e.analysis ? <span><Badge tone={e.analysis.decision === "BUY" ? "blue" : "slate"}>{e.analysis.decision || e.analysis.status}</Badge>
+              <span className="ml-1 text-ink-600">{e.analysis.summary?.slice(0, 90)}</span></span> : <span className="text-ink-400">{e.prefilter_reason?.slice(0, 70)}</span> },
+        ]} />
+      </StatusGate>
+    </Card>
+  );
+}
+
+function Sources({ d }: { d: any }) {
+  const chart = d.sources.map((s: any) => ({ name: s.name.replace(" Investor Relations", " IR"), credibility: Math.round(s.credibility * 100), available: s.available }));
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Source credibility (learned)">
+          <ResponsiveContainer width="100%" height={Math.max(180, chart.length * 26)}>
+            <BarChart data={chart} layout="vertical" margin={{ left: 40, right: 16 }}>
+              <CartesianGrid stroke="rgba(28,27,25,0.06)" horizontal={false} />
+              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10 }} />
+              <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+              <Tooltip formatter={(v: number) => `${v} / 100`} contentStyle={{ fontSize: 12 }} />
+              <Bar dataKey="credibility" barSize={14} radius={[7, 7, 7, 7]}>{chart.map((c: any, i: number) => <Cell key={i} fill={c.available ? SERIES[i % SERIES.length] : "#c9c6c0"} />)}</Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+        <Card title="Per-dimension outcome record">
+          <Table rows={d.sources.filter((s: any) => s.performance.length)} empty="No completed trades have been evaluated yet; credibility stays at its base value until at least 3 samples exist." cols={[
+            { h: "Source", r: (s) => s.name },
+            { h: "Dimensions (success rate, n, 90% CI)", r: (s) => <div className="space-y-0.5">{s.performance.map((p: any) =>
+              <div key={p.dimension} className="num text-[11px]">{p.dimension}: {(p.mean * 100).toFixed(0)}% · n={p.n} · [{(p.ci_low * 100).toFixed(0)}–{(p.ci_high * 100).toFixed(0)}%]</div>)}</div> },
+          ]} />
+        </Card>
+      </div>
+      <Card title="Sources">
+        <Table rows={d.sources} empty="No sources registered." cols={[
+          { h: "Source", r: (s) => <a className="src" href={s.url} target="_blank" rel="noreferrer">{s.name}</a> }, { h: "Category", r: (s) => s.category },
+          { h: "Base → current", r: (s) => `${s.base_credibility.toFixed(2)} → ${s.credibility.toFixed(3)} (v${s.version})`, cls: "num" },
+          { h: "Events", r: (s) => s.events, cls: "num text-right" },
+          { h: "Availability", r: (s) => s.available ? <Badge tone="green">available</Badge> : <Badge tone="red">unavailable</Badge> },
+          { h: "Last success", r: (s) => fmtTime(s.last_success_at) }, { h: "Last error", r: (s) => <span className="text-rose-700">{s.last_error?.slice(0, 80)}</span> },
+        ]} />
+      </Card>
+      <Card title="Learning history">
+        <Table rows={d.learning} empty="No learning updates yet. Each completed trade produces one entry." cols={[
+          { h: "Time", r: (l) => fmtTime(l.at) }, { h: "Source", r: (l) => l.source },
+          { h: "Score", r: (l) => `${l.old.toFixed(3)} → ${l.new.toFixed(3)}`, cls: "num" }, { h: "Period", r: (l) => l.period },
+          { h: "Reason", r: (l) => <span className="text-ink-600">{l.reason}</span> },
+        ]} />
+      </Card>
+    </div>
+  );
+}
+
+function Config({ d }: { d: any }) {
+  const keys = ["emergency_halt", "min_quality_score", "min_confidence", "max_simultaneous_positions", "max_position_pct", "max_total_exposure_pct",
+    "max_daily_loss_pct", "max_loss_per_trade_pct", "max_trades_per_day", "max_sector_exposure_pct", "cash_buffer_pct", "default_stop_pct",
+    "default_target_pct", "max_news_age_hours", "trade_universe", "restricted_tickers", "enable_macro_trading", "gemini_daily_call_budget", "report_recipient"];
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title={`Active configuration v${d.config.version}`}>
+          <div className="mb-3 rounded-2xl bg-white/80 p-3 text-[12px] text-ink-600">Immutable: paper trading only · single-stock exposure ≤ 10% · exit within 3 subsequent sessions · cash protection · all risk checks.</div>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
+            {keys.map((k) => (<div key={k} className="contents"><dt className="text-ink-500">{k}</dt><dd className="num break-words text-right">{JSON.stringify(d.config.values[k])}</dd></div>))}
+          </dl>
+          <div className="mt-2 text-[11px] text-ink-500">Watchlist: {d.config.values.watchlist.join(", ")}</div>
+        </Card>
+        <Card title="Configuration history" className="lg:col-span-2">
+          <Table rows={d.config.history} empty="No history." cols={[
+            { h: "Version", r: (h) => `v${h.version}` }, { h: "By", r: (h) => h.by }, { h: "Effective", r: (h) => fmtTime(h.effective_from) },
+            { h: "Changes", r: (h) => <code className="text-[11px]">{JSON.stringify(h.changes)}</code> }, { h: "Reason", r: (h) => h.reason },
+          ]} />
+        </Card>
+      </div>
+      <Card title="Incoming instruction emails">
+        <Table rows={d.incoming_emails} empty="No emails received yet." cols={[
+          { h: "Received", r: (e) => fmtTime(e.at) }, { h: "From", r: (e) => e.from }, { h: "Subject", r: (e) => e.subject },
+          { h: "Sender", r: (e) => e.authorised === null ? "—" : e.authorised ? <Badge tone="green">authenticated</Badge> : <Badge tone="red">rejected</Badge> },
+          { h: "Class", r: (e) => e.classification || "—" },
+          { h: "Outcome", r: (e) => <Badge tone={e.outcome === "applied" ? "green" : e.outcome === "rejected" ? "red" : "slate"}>{e.outcome}</Badge> },
+          { h: "Validation", r: (e) => <span className="text-[11px] text-ink-600">{(e.validation?.results || []).map((r: any) => `${r.key}: ${r.ok ? "ok" : r.reason}`).join("; ")}</span> },
+          { h: "Version", r: (e) => e.config_version ? `v${e.config_version}` : "—" },
+        ]} />
+      </Card>
+    </div>
+  );
+}
+
+function Ops({ d }: { d: any }) {
+  const h = d.health;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+        <Kpi label="Scheduler" value={h.scheduler.stale ? "Stale" : "Running"} tone={h.scheduler.stale ? "text-rose-700" : "text-emerald-700"} sub={h.scheduler.last_tick ? fmtTime(h.scheduler.last_tick.at) : "never ran"} />
+        <Kpi label="Alpaca paper" value={h.alpaca.ok ? "Connected" : "Down"} tone={h.alpaca.ok ? "text-emerald-700" : "text-rose-700"} sub={h.alpaca.error?.slice(0, 60)} />
+        <Kpi label="News sources" value={`${h.news_sources.available}/${h.news_sources.total}`} sub="available" />
+        <Kpi label="Gemini" value={h.gemini.last_issue ? "Issue" : "OK"} sub={h.gemini.last_issue?.slice(0, 60)} />
+        <Kpi label="Last report" value={h.email.last_report_status || "none"} sub={fmtTime(h.email.last_report_at)} />
+        <Kpi label="Actual cost" value={fmtUsd(d.costs.actual_total_usd)} sub="free tiers only" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Operating usage and cost">
+          <Table rows={d.costs.rows.slice(-60).reverse()} empty="No usage recorded yet." cols={[
+            { h: "Day", r: (c) => c.day }, { h: "Service", r: (c) => c.service }, { h: "Metric", r: (c) => c.metric },
+            { h: "Qty", r: (c) => fmtNum(c.quantity, 0), cls: "num text-right" },
+            { h: "Free limit", r: (c) => c.free_tier_limit ?? "—", cls: "num text-right" },
+            { h: "Actual $", r: (c) => fmtUsd(c.actual_usd), cls: "num text-right" },
+          ]} />
+        </Card>
+        <Card title="Email deliveries" right="sent only with a provider message id">
+          <Table rows={d.email_reports} empty="No emails sent yet." cols={[
+            { h: "Time", r: (r) => fmtTime(r.at) }, { h: "Kind", r: (r) => r.kind }, { h: "Subject", r: (r) => r.subject },
+            { h: "Status", r: (r) => <Badge tone={r.status === "sent" ? "green" : "red"}>{r.status}</Badge> },
+            { h: "Message id / error", r: (r) => <span className="text-[11px]">{r.resend_id || r.error?.slice(0, 80)}</span> },
+          ]} />
+        </Card>
+      </div>
+      <Card title="Audit trail — system events">
+        <Table rows={h.events} empty="No events." cols={[
+          { h: "Time", r: (e) => fmtTime(e.at) },
+          { h: "Severity", r: (e) => <Badge tone={e.severity === "info" ? "slate" : e.severity === "warning" ? "amber" : "red"}>{e.severity}</Badge> },
+          { h: "Component", r: (e) => e.component }, { h: "Message", r: (e) => e.message },
+        ]} />
+      </Card>
+      <Card title="Scheduled job runs">
+        <Table rows={h.runs} empty="No job runs yet." cols={[
+          { h: "Time", r: (r) => fmtTime(r.at) }, { h: "Job", r: (r) => r.job }, { h: "Slot", r: (r) => r.slot },
+          { h: "Status", r: (r) => <Badge tone={r.status === "ok" ? "green" : r.status === "running" ? "blue" : "red"}>{r.status}</Badge> },
+          { h: "Error", r: (r) => r.error },
+        ]} />
+      </Card>
+    </div>
+  );
+}
+
+function DecisionDrawer({ d, onClose }: { d: any; onClose: () => void }) {
+  const a = d.analysis || {};
+  const comps = d.score_breakdown?.components || {};
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink-950/25 p-3 backdrop-blur-sm" onClick={onClose}>
+      <aside className="h-full w-full max-w-3xl overflow-y-auto rounded-card bg-[#f6f5f2] p-7 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">Decision #{d.id} · {fmtTime(d.created_at)} · config v{d.config_version ?? "—"}</div>
+            <h3 className="mt-1 text-lg font-semibold">{d.decision} {d.ticker} <Badge tone={statusTone(d.status)}>{d.status}</Badge></h3>
+          </div>
+          <button onClick={onClose} className="rounded-full bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink-700 shadow-pill hover:bg-ink-50">Close</button>
+        </div>
+        {d.event && (
+          <div className="mt-4 rounded-2xl border border-white bg-white/80 p-4 text-[13px]">
+            <div className="text-ink-500">Catalyst · {d.event.source} · published {fmtTime(d.event.published_at)}</div>
+            <a className="src mt-1 block font-medium" href={d.event.url} target="_blank" rel="noreferrer">{d.event.headline}</a>
+            <div className="mt-1 text-ink-500">Verification: {d.event.verification_status} · {d.event.duplicate_status}</div>
+          </div>
+        )}
+        {d.rejection_reason && <div className="mt-3 rounded-2xl bg-amber-100/70 p-4 text-[13px] text-amber-900"><b>{d.rejection_rule || "Reason"}:</b> {d.rejection_reason}</div>}
+        {d.thesis && <Section t="Investment thesis"><p className="text-[12px] leading-relaxed">{d.thesis}</p></Section>}
+        {(d.entry_conditions || d.exit_conditions) && (
+          <Section t="Entry / exit / invalidation">
+            <ul className="list-disc space-y-1 pl-4 text-[12px]">
+              <li><b>Entry:</b> {d.entry_conditions}</li><li><b>Exit:</b> {d.exit_conditions}</li><li><b>Invalidation:</b> {d.invalidation_conditions}</li>
+              {d.limit_price && <li className="num"><b>Order:</b> {fmtNum(d.proposed_qty)} @ limit {fmtUsd(d.limit_price)} = {fmtUsd(d.proposed_notional)} · stop {fmtUsd(d.stop_price)} · target {fmtUsd(d.target_price)}</li>}
+            </ul>
+          </Section>
+        )}
+        {Object.keys(comps).length > 0 && (
+          <Section t={`Trade-quality score ${fmtNum(d.quality_score, 1)} / 100`}>
+            <Table rows={Object.entries(comps).map(([k, v]: any) => ({ k, ...v }))} empty="" cols={[
+              { h: "Criterion", r: (c) => c.k }, { h: "Points", r: (c) => `${c.points} / ${c.weight}`, cls: "num" }, { h: "Evidence", r: (c) => c.evidence },
+            ]} />
+          </Section>
+        )}
+        {d.risk_checks && (
+          <Section t="Independent risk checks">
+            <Table rows={d.risk_checks} empty="" cols={[
+              { h: "", r: (c) => c.passed ? "✓" : "✗", cls: "w-6" }, { h: "Rule", r: (c) => <span className={c.passed ? "" : "font-semibold text-rose-700"}>{c.rule}{c.mandatory ? " *" : ""}</span> },
+              { h: "Detail", r: (c) => c.detail },
+            ]} />
+            <div className="mt-1 text-[10px] text-ink-400">* mandatory assignment constraint</div>
+          </Section>
+        )}
+        {d.analysis && (
+          <Section t={`AI analysis (${d.analysis_model}) — ${a.recommended_decision}, confidence ${fmtNum(a.confidence)}`}>
+            <div className="grid gap-2 text-[12px] md:grid-cols-2">
+              {[["Summary", a.event_summary], ["Expected financial impact", a.expected_financial_impact], ["Expected market impact", a.expected_market_impact],
+                ["Market expectations", a.market_expectations], ["Priced in?", a.priced_in_assessment], ["Historical context", a.historical_context],
+                ["Bull case", a.bull_case], ["Bear case", a.bear_case]].map(([k, v]) => <div key={k as string}><div className="text-ink-500">{k}</div><div>{v as string}</div></div>)}
+            </div>
+            <div className="mt-2 grid gap-2 text-[12px] md:grid-cols-3">
+              {[["Positive evidence", a.positive_evidence], ["Negative evidence", a.negative_evidence], ["Contradictions", a.contradictory_evidence], ["Missing information", a.missing_information]].map(([k, v]: any) =>
+                <div key={k}><div className="text-ink-500">{k}</div><ul className="list-disc pl-4">{(v || []).length ? v.map((x: string, i: number) => <li key={i}>{x}</li>) : <li className="text-ink-400">none</li>}</ul></div>)}
+            </div>
+            <div className="mt-2 text-[12px]"><span className="text-ink-500">Evidence links: </span>{(a.evidence_links || []).map((u: string) => <a key={u} className="src mr-2" href={u} target="_blank" rel="noreferrer">{new URL(u).hostname}</a>)}</div>
+            {a.validation_flags?.length > 0 && <div className="mt-1 text-[11px] text-amber-800">Validation: {a.validation_flags.join("; ")}</div>}
+          </Section>
+        )}
+        {d.orders?.length > 0 && (
+          <Section t="Broker orders (Alpaca paper)">
+            <Table rows={d.orders} empty="" cols={[
+              { h: "Side", r: (o) => o.side }, { h: "Status", r: (o) => <Badge tone={statusTone(o.status)}>{o.status}</Badge> },
+              { h: "Filled", r: (o) => `${fmtNum(o.filled_qty)} / ${fmtNum(o.qty)} @ ${fmtUsd(o.filled_avg_price)}`, cls: "num" },
+              { h: "Client order id", r: (o) => <code className="text-[10px]">{o.client_order_id}</code> }, { h: "Filled at", r: (o) => fmtTime(o.filled_at) },
+            ]} />
+          </Section>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function Section({ t, children }: { t: string; children: React.ReactNode }) {
+  return <div className="mt-6"><h4 className="mb-2 text-[15px] font-semibold tracking-tight text-ink-900">{t}</h4>{children}</div>;
+}

@@ -1,0 +1,52 @@
+# Render Blueprint — backend API + scheduler endpoint (free web service).
+services:
+  - type: web
+    name: anchorline-api
+    runtime: python
+    plan: free
+    region: frankfurt  # nearest Render region to the Supabase database (eu-west-1, Ireland)
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn anchorline.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.10
+      - key: ENVIRONMENT
+        value: production
+      - key: ALPACA_BASE_URL
+        value: https://paper-api.alpaca.markets
+      - key: ALPACA_DATA_FEED
+        value: iex
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      - key: DATABASE_URL
+        sync: false
+      - key: ALPACA_API_KEY_ID
+        sync: false
+      - key: ALPACA_API_SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: REQUIRE_LOGIN
+        value: "false"  # owner's choice: dashboards open without sign-in; set true to require passwords
+      - key: EMAIL_PROVIDER
+        value: gmail
+      - key: MAIL_RELAY_SECRET
+        sync: false
+      - key: REPORT_RECIPIENT
+        value: squad_1@pg27.mesaschool.co
+      - key: ALERT_RECIPIENT
+        sync: false
+      - key: FRED_API_KEY
+        sync: false
+      - key: BLS_API_KEY
+        sync: false
+      - key: SEC_USER_AGENT
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
