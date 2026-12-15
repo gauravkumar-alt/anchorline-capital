@@ -48,6 +48,7 @@ class Settings:
     require_login: bool = False  # owner's choice (15 Dec): dashboards open without sign-in; REQUIRE_LOGIN=true restores it
     cron_secret: str = ""
     cors_origins: list = field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origin_regex: Optional[str] = None  # e.g. Vercel preview + production URLs
     public_base_url: str = "http://localhost:8000"
     environment: str = "development"
 
@@ -82,6 +83,7 @@ class Settings:
             require_login=(e("REQUIRE_LOGIN", "false").strip().lower() in ("1", "true", "yes")),
             cron_secret=e("CRON_SECRET", ""),
             cors_origins=[o.strip() for o in e("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
+            cors_origin_regex=e("CORS_ORIGIN_REGEX") or None,
             public_base_url=e("PUBLIC_BASE_URL", "http://localhost:8000"),
             environment=e("ENVIRONMENT", "development"),
         )

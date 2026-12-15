@@ -19,7 +19,9 @@ services:
       - key: ALPACA_DATA_FEED
         value: iex
       - key: GEMINI_MODEL
-        value: gemini-flash-latest
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.1-flash-lite
       - key: DATABASE_URL
         sync: false
       - key: ALPACA_API_KEY_ID
@@ -37,11 +39,7 @@ services:
       - key: REPORT_RECIPIENT
         value: squad_1@pg27.mesaschool.co
       - key: ALERT_RECIPIENT
-        sync: false
-      - key: FRED_API_KEY
-        sync: false
-      - key: BLS_API_KEY
-        sync: false
+        value: squad_1@pg27.mesaschool.co
       - key: SEC_USER_AGENT
         sync: false
       - key: AUTH_SECRET
@@ -49,4 +47,6 @@ services:
       - key: CRON_SECRET
         sync: false
       - key: CORS_ORIGINS
-        sync: false
+        value: http://localhost:3000
+      - key: CORS_ORIGIN_REGEX
+        value: https://anchorline-capital[a-z0-9-]*\.vercel\.app
