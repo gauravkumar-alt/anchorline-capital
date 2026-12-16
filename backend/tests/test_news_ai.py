@@ -304,11 +304,12 @@ def test_business_wire_keeps_english_original_only():
     assert items[0].published_at == datetime(2026, 12, 16, 6, 10, tzinfo=UTC)  # "UT" read as UTC
 
 
-def test_owner_source_limit_reads_only_the_chosen_seven(db, settings):
+def test_owner_source_set_reads_only_the_chosen_sources(db, settings):
     from anchorline.news.ingest import active_source_keys
     from anchorline.views import sources_list
-    assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "pr_businesswire",
-                                               "pr_prn_earnings", "pr_prn_mergers", "cnbc_earnings"}
+    assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "ir:AAPL", "ir:NVDA", "ir:MSFT",
+                                               "pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health",
+                                               "cnbc_earnings"}
     # apply the default source set as a new config version, as done live on 16 Dec
     _, cur = cs.current_config(db)
     keys = ("ir_feeds", "supplementary_feeds", "press_release_feeds", "disabled_sources")
@@ -320,5 +321,5 @@ def test_owner_source_limit_reads_only_the_chosen_seven(db, settings):
     called = []
     fetch = {k: (lambda k=k: called.append(k) or []) for k in ("fred", "ir:NVDA", "cnbc_business", "sec_edgar", "pr_businesswire")}
     run_ingestion(db, cfg, None, settings, NOW, fetchers=fetch, force=True)
-    assert set(called) == {"sec_edgar", "pr_businesswire"}  # dropped sources are never fetched
-    assert {s["key"] for s in sources_list(db)} == active_source_keys(cfg)  # dashboards list only the 7
+    assert set(called) == {"sec_edgar", "pr_businesswire", "ir:NVDA"}  # switched-off sources are never fetched
+    assert {s["key"] for s in sources_list(db)} == active_source_keys(cfg)  # dashboards list only active sources
