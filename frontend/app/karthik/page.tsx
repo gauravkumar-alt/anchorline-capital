@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { Badge, Card, CategoryBar, CheckRow, ConnectionNote, DarkBars, Display, Dot, Empty, EquityChart, Kpi, Meter, PALETTE, Pebbles, Ring, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
+import { TestCases } from "@/components/TestCases";
 import { api, fmtNum, fmtPct, fmtTime, fmtUsd, signClass } from "@/lib/api";
 
-const TABS = ["Overview", "Trades & decisions", "News intelligence", "Sources & learning", "Configuration & email", "Operations"] as const;
+const TABS = ["Overview", "Trades & decisions", "News intelligence", "Sources & learning", "Configuration & email", "Operations", "Tests"] as const;
 
 const statusTone = (s: string) =>
   ({ filled: "green", submitted: "blue", approved: "blue", rejected: "red", failed: "red", no_trade: "slate", not_filled: "amber" } as any)[s] || "slate";
@@ -18,6 +19,7 @@ export default function Karthik() {
 
   return (
     <Shell title="Investment Head · Karthik" tabs={TABS} active={tab} onTab={setTab}>
+      {tab === "Tests" ? <TestCases /> : (
       <StatusGate loading={loading} error={error}>
         {data && (
           <>
@@ -32,6 +34,7 @@ export default function Karthik() {
           </>
         )}
       </StatusGate>
+      )}
     </Shell>
   );
 }
