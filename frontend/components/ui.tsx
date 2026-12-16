@@ -34,8 +34,8 @@ export function useApi<T>(path: string, role: Role | Role[], refreshMs = 60_000)
 }
 
 /* ------------------------------------------------------------------ layout */
-export function Shell<T extends string>({ title, tabs, active, onTab, children }: {
-  title: string; tabs?: readonly T[]; active?: T; onTab?: (t: T) => void; children: ReactNode;
+export function Shell<T extends string>({ title, tabs, active, onTab, sampleTab = true, children }: {
+  title: string; tabs?: readonly T[]; active?: T; onTab?: (t: T) => void; sampleTab?: boolean; children: ReactNode;
 }) {
   const router = useRouter();
   const s = typeof window !== "undefined" ? getSession() : null;
@@ -76,11 +76,11 @@ export function Shell<T extends string>({ title, tabs, active, onTab, children }
           )}
         </div>
       </header>
-      {demo.active && (
+      {demo.active && sampleTab && (
         <div className="mx-auto mt-4 max-w-[1440px] px-6">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-[13px] text-indigo-900">
             <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Demo</span>
-            <span>Trades, positions and P&amp;L on this page are <b>sample data</b> to show how the dashboard works. They are not real, not counted toward the 20-trade goal, and never appear in reports or emails.
+            <span>Trades, positions and P&amp;L shown here are <b>sample data</b> to show how the dashboard works. They are not real, not counted toward the 20-trade goal, and never appear in reports or emails.
               {demo.realTrades === 0 ? " Demo mode is on until the agent completes its first real trade." : ""} News, sources and system status stay real.</span>
             <button onClick={demo.toggle} className="ml-auto rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-indigo-800 shadow-pill hover:bg-indigo-100">Show real data</button>
           </div>

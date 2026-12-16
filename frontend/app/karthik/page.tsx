@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
+import { SETTINGS, labelFor, summarizeChange } from "@/lib/configText";
 import { Badge, Card, CategoryBar, CheckRow, ConnectionNote, DarkBars, Display, Dot, Empty, EquityChart, Kpi, Meter, PALETTE, Pebbles, Ring, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
 import { demoDecisionDetail } from "@/lib/demo";
 import { TestCases } from "@/components/TestCases";
 import { api, fmtNum, fmtPct, fmtTime, fmtUsd, signClass } from "@/lib/api";
 
+const SAMPLE_TABS: readonly string[] = ["Overview", "Trades & decisions"];
 const TABS = ["Overview", "Trades & decisions", "News intelligence", "Sources & learning", "Configuration & email", "Operations", "Tests"] as const;
 
 const statusTone = (s: string) =>
@@ -19,13 +21,13 @@ export default function Karthik() {
   const openDecision = async (id: number) => setDetail(id < 0 ? demoDecisionDetail(id) : await api(`/api/karthik/decisions/${id}`));
 
   return (
-    <Shell title="Investment Head · Karthik" tabs={TABS} active={tab} onTab={setTab}>
+    <Shell title="Investment Head · Karthik" tabs={TABS} active={tab} onTab={setTab} sampleTab={SAMPLE_TABS.includes(tab)}>
       {tab === "Tests" ? <TestCases /> : (
       <StatusGate loading={loading} error={error}>
         {data && (
           <>
             {tab === "Overview" && <Overview d={data} onDecision={openDecision} />}
-            {tab !== "Overview" && <div className="mb-4 flex justify-end"><ConnectionNote account={data.account} /></div>}
+            {tab === "Trades & decisions" && <div className="mb-4 flex justify-end"><ConnectionNote account={data.account} /></div>}
             {tab === "Trades & decisions" && <Trades d={data} onDecision={openDecision} />}
             {tab === "News intelligence" && <News />}
             {tab === "Sources & learning" && <Sources d={data} />}
@@ -348,23 +350,44 @@ function Sources({ d }: { d: any }) {
 }
 
 function Config({ d }: { d: any }) {
-  const keys = ["emergency_halt", "min_quality_score", "min_confidence", "max_simultaneous_positions", "max_position_pct", "max_total_exposure_pct",
-    "max_daily_loss_pct", "max_loss_per_trade_pct", "max_trades_per_day", "max_sector_exposure_pct", "cash_buffer_pct", "default_stop_pct",
-    "default_target_pct", "max_news_age_hours", "trade_universe", "restricted_tickers", "enable_macro_trading", "gemini_daily_call_budget", "report_recipient"];
+  const v = d.config.values;
+  const groups = Array.from(new Set(SETTINGS.map((x) => x.group)));
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title={`Active configuration v${d.config.version}`}>
-          <div className="mb-3 rounded-2xl bg-white/80 p-3 text-[12px] text-ink-600">Immutable: paper trading only · single-stock exposure ≤ 10% · exit within 3 subsequent sessions · cash protection · all risk checks.</div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
-            {keys.map((k) => (<div key={k} className="contents"><dt className="text-ink-500">{k}</dt><dd className="num break-words text-right">{JSON.stringify(d.config.values[k])}</dd></div>))}
-          </dl>
-          <div className="mt-2 text-[11px] text-ink-500">Watchlist: {d.config.values.watchlist.join(", ")}</div>
+        <Card title={`Active settings · version ${d.config.version}`}>
+          <div className="mb-3 rounded-2xl bg-white/80 p-3 text-[12px] text-ink-600">Fixed rules that no email can change: paper trading only · no stock above 10% of equity · every trade sold within 3 sessions · cash never borrowed · every risk check runs.</div>
+          <div className="space-y-3">
+            {groups.map((g) => (
+              <div key={g}>
+                <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">{g}</div>
+                <dl className="space-y-1 text-[12.5px]">
+                  {SETTINGS.filter((x) => x.group === g && x.key in v).map((x) => (
+                    <div key={x.key} className="flex justify-between gap-3"><dt className="text-ink-600">{x.label}</dt><dd className="num text-right font-medium">{x.fmt(v[x.key])}</dd></div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 text-[11px] text-ink-500">Watchlist: {(v.watchlist || []).join(", ")}</div>
         </Card>
-        <Card title="Configuration history" className="lg:col-span-2">
+        <Card title="Change history" className="lg:col-span-2">
           <Table rows={d.config.history} empty="No history." cols={[
-            { h: "Version", r: (h) => `v${h.version}` }, { h: "By", r: (h) => h.by }, { h: "Effective", r: (h) => fmtTime(h.effective_from) },
-            { h: "Changes", r: (h) => <code className="text-[11px]">{JSON.stringify(h.changes)}</code> }, { h: "Reason", r: (h) => h.reason },
+            { h: "Version", r: (h) => `v${h.version}` }, { h: "By", r: (h) => h.by }, { h: "When", r: (h) => fmtTime(h.effective_from) },
+            { h: "What changed", r: (h) => {
+              const entries = Object.entries(h.changes || {}).filter(([, c]: any) => !(c && typeof c === "object" && "new" in c && JSON.stringify(c.old) === JSON.stringify(c.new)));
+              return (
+                <div className="space-y-1">
+                  <ul className="list-disc space-y-0.5 pl-4 text-[12.5px]">{entries.map(([k, c]) => <li key={k}>{summarizeChange(k, c)}</li>)}</ul>
+                  {h.reason && <div className="text-[11.5px] text-ink-500">Why: {h.reason}</div>}
+                  {entries.some(([, c]: any) => c && typeof c === "object") && (
+                    <details className="text-[11px] text-ink-500"><summary className="cursor-pointer select-none">Show details</summary>
+                      <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-white/80 p-2">{JSON.stringify(Object.fromEntries(entries), null, 2)}</pre>
+                    </details>
+                  )}
+                </div>
+              );
+            } },
           ]} />
         </Card>
       </div>
@@ -374,7 +397,7 @@ function Config({ d }: { d: any }) {
           { h: "Sender", r: (e) => e.authorised === null ? "—" : e.authorised ? <Badge tone="green">authenticated</Badge> : <Badge tone="red">rejected</Badge> },
           { h: "Class", r: (e) => e.classification || "—" },
           { h: "Outcome", r: (e) => <Badge tone={e.outcome === "applied" ? "green" : e.outcome === "rejected" ? "red" : "slate"}>{e.outcome}</Badge> },
-          { h: "Validation", r: (e) => <span className="text-[11px] text-ink-600">{(e.validation?.results || []).map((r: any) => `${r.key}: ${r.ok ? "ok" : r.reason}`).join("; ")}</span> },
+          { h: "Validation", r: (e) => <span className="text-[11px] text-ink-600">{(e.validation?.results || []).map((r: any) => `${labelFor(r.key)}: ${r.ok ? "accepted" : r.reason}`).join("; ")}</span> },
           { h: "Version", r: (e) => e.config_version ? `v${e.config_version}` : "—" },
         ]} />
       </Card>
