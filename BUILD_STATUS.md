@@ -18,7 +18,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 | Gemini client (JSON schema, retries, budget, token tracking) | `clients/gemini.py` |
 | Gmail transport via Apps Script relay (default; works on free Render) | `clients/gmail_relay.py`, `gmail-relay/Code.gs`, `/internal/mail/*` |
 | Resend client + Svix webhook verification (optional alternative) | `clients/resend.py` |
-| News sources: SEC EDGAR, Company IR RSS, Federal Reserve, FRED, BLS, CNBC | `news/sources.py` |
+| News sources: SEC EDGAR, Company IR RSS, Federal Reserve, FRED, BLS, CNBC, press-release wires (Business Wire, PR Newswire ×4, added 16 Dec) | `news/sources.py` |
 | Ingestion, URL canonicalisation, dedupe, clustering/corroboration, stale rejection, ticker mapping | `news/ingest.py` |
 | Prefilter + 25-field Gemini analysis with link/ticker validation | `analysis.py` |
 | Market confirmation (price, change, rel. volume, volatility, trend) | `market.py` |
@@ -51,7 +51,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 - FastAPI `on_event` deprecation warning (harmless).
 
 ## Test results
-`backend/tests`: 96 passed (news 10, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
+`backend/tests`: 98 passed (news 12, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
 
 ## Deployment status (verified live 15–16 Dec)
 | Part | Status |

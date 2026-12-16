@@ -46,6 +46,21 @@ DEFAULT_SUPPLEMENTARY_FEEDS = [
     {"key": "cnbc_business", "name": "CNBC Business News", "url": "https://www.cnbc.com/id/10001147/device/rss/rss.html"},
     {"key": "cnbc_earnings", "name": "CNBC Earnings", "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html"},
 ]
+# Companies' own announcements via newswires (free public RSS; headline, short excerpt and link only).
+# Verified 16 Dec 2026: each returns items with "(NYSE: X)" / "(NASDAQ: X)" tickers. GlobeNewswire refuses
+# automated access (403) and is deliberately not used.
+DEFAULT_PRESS_RELEASE_FEEDS = [
+    {"key": "pr_businesswire", "name": "Business Wire",
+     "url": "https://feed.businesswire.com/rss/home/?rss=G1QFDERJXkJeGVtRWA=="},
+    {"key": "pr_prn_earnings", "name": "PR Newswire: Earnings",
+     "url": "https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss"},
+    {"key": "pr_prn_mergers", "name": "PR Newswire: Mergers & Acquisitions",
+     "url": "https://www.prnewswire.com/rss/financial-services-latest-news/acquisitions-mergers-and-takeovers-list.rss"},
+    {"key": "pr_prn_contracts", "name": "PR Newswire: Contracts",
+     "url": "https://www.prnewswire.com/rss/general-business-latest-news/contracts-list.rss"},
+    {"key": "pr_prn_health", "name": "PR Newswire: Health",
+     "url": "https://www.prnewswire.com/rss/health-latest-news/health-latest-news-list.rss"},
+]
 
 DEFAULT_SCORE_WEIGHTS = {
     "source_credibility": 20, "materiality": 20, "novelty": 15,
@@ -77,6 +92,7 @@ DEFAULTS: Dict[str, Any] = {
     "sectors": DEFAULT_SECTORS,
     "ir_feeds": DEFAULT_IR_FEEDS,
     "supplementary_feeds": DEFAULT_SUPPLEMENTARY_FEEDS,
+    "press_release_feeds": DEFAULT_PRESS_RELEASE_FEEDS,
     "score_weights": DEFAULT_SCORE_WEIGHTS,
     "enable_macro_trading": False,
     "gemini_daily_call_budget": 18,
@@ -128,6 +144,7 @@ SPEC: Dict[str, Spec] = {
     "sectors": Spec("dict", email_changeable=False),
     "ir_feeds": Spec("dict"),
     "supplementary_feeds": Spec("feeds", email_changeable=False),
+    "press_release_feeds": Spec("feeds", email_changeable=False),
     "score_weights": Spec("weights"),
     "enable_macro_trading": Spec("bool"),
     "gemini_daily_call_budget": Spec("int", 0, 1000),

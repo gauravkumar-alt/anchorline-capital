@@ -24,7 +24,11 @@ BASE_CREDIBILITY = {
 }
 IR_BASE_CREDIBILITY = 0.85
 MEDIA_BASE_CREDIBILITY = 0.60
-FETCH_INTERVAL_MIN = {"regulatory": 5, "company_ir": 15, "central_bank": 15, "economic_data": 360, "media": 10}
+# A company's own release via a newswire: authoritative on its own facts, but promotional and unaudited,
+# so it starts below company IR sites (0.85) and above general media (0.60). Learning adjusts it with outcomes.
+PRESS_RELEASE_BASE_CREDIBILITY = 0.75
+FETCH_INTERVAL_MIN = {"regulatory": 5, "company_ir": 15, "central_bank": 15, "economic_data": 360, "media": 10,
+                      "press_release": 10}
 MANUAL_ALIASES = {"google": "GOOGL", "alphabet": "GOOGL", "meta platforms": "META", "facebook": "META",
                   "nvidia": "NVDA", "tesla": "TSLA", "netflix": "NFLX", "broadcom": "AVGO",
                   "jpmorgan": "JPM", "goldman sachs": "GS", "exxon": "XOM", "chevron": "CVX",
@@ -67,6 +71,8 @@ def ensure_sources(db: Session, cfg: Dict[str, Any]) -> Dict[str, NewsSource]:
         want[f"ir:{t}"] = (f"{t} Investor Relations", "company_ir", IR_BASE_CREDIBILITY, url)
     for f in cfg.get("supplementary_feeds") or []:
         want[f["key"]] = (f["name"], "media", MEDIA_BASE_CREDIBILITY, f["url"])
+    for f in cfg.get("press_release_feeds") or []:
+        want[f["key"]] = (f["name"], "press_release", PRESS_RELEASE_BASE_CREDIBILITY, f["url"])
     for key, (name, cat, cred, url) in want.items():
         if key not in existing:
             s = NewsSource(key=key, name=name, category=cat, url=url, base_credibility=cred, credibility=cred)
@@ -121,7 +127,7 @@ def store_item(db: Session, src: NewsSource, item: S.RawItem, cfg: Dict[str, Any
         for c in candidates:
             sim = jaccard(my_tok, tokens(c.headline + " " + (c.excerpt or "")))
             same_day = bool(c.published_at and pub and abs((aw(c.published_at) - pub).total_seconds()) < 18 * 3600)
-            filing_vs_release = same_day and {c.source_category, item.category} == {"regulatory", "company_ir"} \
+            filing_vs_release = same_day and {c.source_category, item.category} in ({"regulatory", "company_ir"}, {"regulatory", "press_release"}) \
                 and any(x in (c.classification or "") + (item.classification or "") for x in ("2.02", "7.01", "8.01"))
             if sim >= 0.5 or filing_vs_release:
                 cluster_id = c.cluster_id
@@ -172,6 +178,9 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
         for f in cfg.get("supplementary_feeds") or []:
             fetchers[f["key"]] = (lambda f=f: S.fetch_rss(http, f["url"], source_key=f["key"],
                                                           source_name=f["name"], category="media"))
+        for f in cfg.get("press_release_feeds") or []:
+            fetchers[f["key"]] = (lambda f=f: S.fetch_rss(http, f["url"], source_key=f["key"], source_name=f["name"],
+                                                          category="press_release", classification="company_release"))
         if ua:
             try:
                 cik_map = S.sec_cik_map(http, ua)
@@ -196,7 +205,7 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
         src.last_success_at, src.available, src.consecutive_failures = now, True, 0
         stats["fetched"][key] = len(items)
         for it in items:
-            if it.category == "media" and not it.ticker:
+            if it.category in ("media", "press_release") and not it.ticker:
                 it.ticker = S.extract_ticker(f"{it.headline} {it.excerpt}", aliases)
             ev = store_item(db, src, it, cfg, now)
             if ev is None:

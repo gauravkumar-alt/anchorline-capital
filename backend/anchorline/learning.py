@@ -47,7 +47,7 @@ def evaluate_trade(db: Session, ct: CompletedTrade) -> Dict[str, Optional[bool]]
     snap = db.get(MarketSnapshot, dec.snapshot_id) if dec and dec.snapshot_id else None
     out: Dict[str, Optional[bool]] = {d: None for d in DIMENSIONS}
     if ev is not None:
-        official = ev.source_category in ("regulatory", "company_ir", "central_bank", "economic_data")
+        official = ev.source_category in ("regulatory", "company_ir", "press_release", "central_bank", "economic_data")
         if official or ev.verification_status == "corroborated":
             out["source_accuracy"] = True  # the reported event is confirmed by an official/independent source
         else:

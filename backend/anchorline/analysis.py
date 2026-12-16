@@ -123,7 +123,7 @@ def prefilter(db: Session, cfg: Dict[str, Any], limit: int) -> List[NewsEvent]:
     restricted = set(cfg.get("restricted_tickers") or [])
     selected: List[NewsEvent] = []
     clusters_this_round = set()
-    priority = {"regulatory": 0, "company_ir": 0, "media": 1, "central_bank": 2, "economic_data": 3}
+    priority = {"regulatory": 0, "company_ir": 0, "press_release": 0, "media": 1, "central_bank": 2, "economic_data": 3}
     pending.sort(key=lambda e: (priority.get(e.source_category, 5), e.ticker not in watch,
                                 -(e.published_at.timestamp() if e.published_at else 0)))
     for ev in pending:

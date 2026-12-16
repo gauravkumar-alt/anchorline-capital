@@ -72,6 +72,8 @@ def _clean(text: str, limit: int = 400) -> str:
 def _dt(value: Any) -> Optional[datetime]:
     if not value:
         return None
+    if isinstance(value, str) and value.rstrip().endswith(" UT"):  # RFC 822 "UT" = UTC (Business Wire)
+        value = value.rstrip()[:-3] + " +0000"
     try:
         d = dtparser.parse(value) if isinstance(value, str) else value
     except (ValueError, OverflowError):
@@ -153,6 +155,20 @@ def fetch_sec(http: httpx.Client, user_agent: str, forms=("8-K", "10-Q", "10-K")
 # ---------------------------------------------------------------------------
 # RSS (Company IR, Federal Reserve, supplementary media)
 # ---------------------------------------------------------------------------
+_WIRE_LANG = re.compile(r"businesswire\.com/news/home/\d+/([A-Za-z]{2}(?:-[A-Za-z]{2,4})?)/")
+
+
+def _wire_link(link: str) -> Optional[str]:
+    """Business Wire publishes translated copies of each release; keep the English original only (None = skip),
+    and drop its per-feed tracking query so the same release always has the same URL."""
+    m = _WIRE_LANG.search(link)
+    if not m:
+        return link
+    if m.group(1).lower() != "en":
+        return None
+    return link.split("?", 1)[0]
+
+
 def parse_rss(content: bytes, source_key: str, source_name: str, category: str,
               ticker: Optional[str] = None, company: Optional[str] = None,
               classification: Optional[str] = None, is_macro: bool = False) -> List[RawItem]:
@@ -165,12 +181,19 @@ def parse_rss(content: bytes, source_key: str, source_name: str, category: str,
         title = _clean(e.get("title", ""), 300)
         if not link or not title:
             continue
+        link = _wire_link(link)
+        if link is None:
+            continue
         pub = _dt(e.get("published") or e.get("updated"))
         items.append(RawItem(
             source_key=source_key, source_name=source_name, category=category,
             external_id=e.get("id") or link, headline=title, url=link,
             excerpt=_clean(e.get("summary", ""), 300), published_at=pub, event_at=pub,
-            company=company, ticker=ticker, classification=classification, is_macro=is_macro,
+            company=company, classification=classification, is_macro=is_macro,
+            # a wire release often names its "(NYSE: X)" ticker past the short excerpt we keep: look in the full
+            # feed summary for it (only the 300-char excerpt is stored)
+            ticker=ticker or (_exchange_ticker(f"{title} {_clean(e.get('summary', ''), 5000)}")
+                              if category == "press_release" else None),
         ))
     return items
 
@@ -262,6 +285,11 @@ def fetch_bls(http: httpx.Client, api_key: Optional[str]) -> List[RawItem]:
 # ---------------------------------------------------------------------------
 _EXCH = re.compile(r"\((?:NASDAQ|NYSE|Nasdaq|NYSE American|Cboe)\s*:\s*([A-Z][A-Z.]{0,5})\)")
 _CASHTAG = re.compile(r"\$([A-Z]{1,5})\b")
+
+
+def _exchange_ticker(text: str) -> Optional[str]:
+    m = _EXCH.search(text)
+    return m.group(1).upper() if m else None
 
 
 def extract_ticker(text: str, aliases: Dict[str, str]) -> Optional[str]:

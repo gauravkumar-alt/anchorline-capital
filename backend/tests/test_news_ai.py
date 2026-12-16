@@ -262,3 +262,43 @@ def test_gemini_overload_retries_on_fallback_model(db, gemini, gem_script, monke
     res, _ = gemini.generate_json(db, "p", {"type": "OBJECT"}, R, daily_budget=10)
     assert res.ok and "primary-model" in gem_script.urls[0] and "backup-model" in gem_script.urls[1]
     assert gemini.last_model == "backup-model"
+
+
+PR_RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Business Wire</title>
+<item><title>Acme Robotics Wins $400 Million Defense Contract</title>
+<link>https://www.businesswire.com/news/home/20261215000001/en/</link>
+<description>BOSTON--(BUSINESS WIRE)--Acme Robotics, Inc. (NYSE: ACME) today announced a five-year contract...</description>
+<pubDate>Tue, 15 Dec 2026 00:10:00 GMT</pubDate><guid>bw-1</guid></item>
+<item><title>Local Bakery Opens Second Store</title>
+<link>https://www.businesswire.com/news/home/20261215000002/en/</link>
+<description>A privately held bakery announced...</description>
+<pubDate>Tue, 15 Dec 2026 00:12:00 GMT</pubDate><guid>bw-2</guid></item>
+</channel></rss>"""
+
+
+def test_press_release_feeds_ingested_with_ticker_and_trust(db, settings):
+    _, cfg = cs.current_config(db)
+    assert {f["key"] for f in cfg["press_release_feeds"]} >= {"pr_businesswire", "pr_prn_earnings"}
+    items = S.parse_rss(PR_RSS, source_key="pr_businesswire", source_name="Business Wire", category="press_release",
+                        classification="company_release")
+    stats = run_ingestion(db, cfg, None, settings, NOW, fetchers=_fetchers({"pr_businesswire": items}), force=True)
+    assert stats["new"] == 2
+    acme, bakery = db.execute(select(NewsEvent).order_by(NewsEvent.id)).scalars().all()
+    assert acme.ticker == "ACME" and acme.source_category == "press_release"  # "(NYSE: ACME)" in the excerpt
+    assert bakery.ticker is None  # private company: never guessed, later skipped by the prefilter
+    src = db.execute(select(NewsSource).where(NewsSource.key == "pr_businesswire")).scalar_one()
+    assert src.category == "press_release" and src.credibility == 0.75 and src.name == "Business Wire"
+    assert len(acme.excerpt) <= 300  # headline + short excerpt + link only, never the full article
+
+
+def test_business_wire_keeps_english_original_only():
+    rss = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Business Wire</title>
+<item><title>Acme Robotics Wins Contract</title><link>http://www.businesswire.com/news/home/20261214000001/en/Acme-Robotics?feedref=abc</link>
+<description>(NYSE: ACME) announced</description><pubDate>Wed, 16 Dec 2026 06:10:00 UT</pubDate><guid>20261214000001en</guid></item>
+<item><title>Riassunto: Acme Robotics vince un contratto</title><link>http://www.businesswire.com/news/home/20261214000002/it/?feedref=abc</link>
+<description>(NYSE: ACME)</description><pubDate>Wed, 16 Dec 2026 06:11:00 UT</pubDate><guid>20261214000002it</guid></item>
+</channel></rss>"""
+    items = S.parse_rss(rss, source_key="pr_businesswire", source_name="Business Wire", category="press_release")
+    assert [i.headline for i in items] == ["Acme Robotics Wins Contract"]  # translation dropped: not a second source
+    assert items[0].url == "http://www.businesswire.com/news/home/20261214000001/en/Acme-Robotics"  # tracking removed
+    assert items[0].published_at == datetime(2026, 12, 16, 6, 10, tzinfo=UTC)  # "UT" read as UTC
