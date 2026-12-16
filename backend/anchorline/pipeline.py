@@ -1,6 +1,6 @@
 """The autonomous loop. One call to `tick()` performs every job that is due, idempotently.
 
-Triggered every minute by Supabase pg_cron (HTTP) and every 5 minutes by GitHub Actions as a backup.
+Triggered every minute by Supabase pg_cron (HTTP). An optional GitHub Actions backup is in docs/github-workflows/.
 A DB lease lock prevents overlapping ticks; scheduler_runs(job, slot) prevents duplicate once-per-slot jobs.
 """
 from __future__ import annotations
@@ -28,13 +28,13 @@ from .execution import (exit_reason_for, reconcile, refresh_orders, submit, subm
                         update_positions_from_orders)
 from .learning import update_from_trade
 from .market import liquidity_failure, take_snapshot
-from .models import (CompletedTrade, EmailReport, IncomingEmail, JobLock, LearningLog, MarketSnapshot, NewsAnalysis,
+from .models import (CompletedTrade, EmailReport, IncomingEmail, JobLock, NewsAnalysis,
                      NewsEvent, PortfolioSnapshot, Position, SchedulerRun, TradeDecision, utcnow)
 from .news.ingest import run_ingestion
 from .notify import alert, send_email
 from .ops import add_usage, record_event
 from .reports import collect, narrative, render
-from .risk import AccountState, get_state, load_account_state, set_state
+from .risk import AccountState, load_account_state, set_state
 from .settings import PILOT_END, PILOT_START, get_settings
 
 LOCK_TTL = timedelta(minutes=4)

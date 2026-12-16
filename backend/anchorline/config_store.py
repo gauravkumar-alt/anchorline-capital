@@ -35,7 +35,7 @@ DEFAULT_SECTORS = {
     "COST": "Consumer Staples", "BA": "Industrials", "CAT": "Industrials",
 }
 
-# IR feeds verified reachable on 15 Dec 2026. Others can be added by authorised email.
+# Company newsroom feeds. Others can be added by authorised email.
 DEFAULT_IR_FEEDS = {
     "AAPL": "https://www.apple.com/newsroom/rss-feed.rss",
     "NVDA": "https://nvidianews.nvidia.com/releases.xml",
@@ -43,12 +43,11 @@ DEFAULT_IR_FEEDS = {
 }
 
 DEFAULT_SUPPLEMENTARY_FEEDS = [
-    {"key": "cnbc_business", "name": "CNBC Business News", "url": "https://www.cnbc.com/id/10001147/device/rss/rss.html"},
     {"key": "cnbc_earnings", "name": "CNBC Earnings", "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html"},
 ]
 # Companies' own announcements via newswires (free public RSS; headline, short excerpt and link only).
-# Verified 16 Dec 2026: each returns items with "(NYSE: X)" / "(NASDAQ: X)" tickers. GlobeNewswire refuses
-# automated access (403) and is deliberately not used.
+# Each returns items with "(NYSE: X)" / "(NASDAQ: X)" tickers. GlobeNewswire refuses automated access (403)
+# and is deliberately not used.
 DEFAULT_PRESS_RELEASE_FEEDS = [
     {"key": "pr_businesswire", "name": "Business Wire",
      "url": "https://feed.businesswire.com/rss/home/?rss=G1QFDERJXkJeGVtRWA=="},
@@ -56,8 +55,6 @@ DEFAULT_PRESS_RELEASE_FEEDS = [
      "url": "https://www.prnewswire.com/rss/financial-services-latest-news/earnings-list.rss"},
     {"key": "pr_prn_mergers", "name": "PR Newswire: Mergers & Acquisitions",
      "url": "https://www.prnewswire.com/rss/financial-services-latest-news/acquisitions-mergers-and-takeovers-list.rss"},
-    {"key": "pr_prn_contracts", "name": "PR Newswire: Contracts",
-     "url": "https://www.prnewswire.com/rss/general-business-latest-news/contracts-list.rss"},
     {"key": "pr_prn_health", "name": "PR Newswire: Health",
      "url": "https://www.prnewswire.com/rss/health-latest-news/health-latest-news-list.rss"},
 ]
@@ -91,13 +88,12 @@ DEFAULTS: Dict[str, Any] = {
     "watchlist": DEFAULT_WATCHLIST,
     "sectors": DEFAULT_SECTORS,
     "ir_feeds": DEFAULT_IR_FEEDS,
-    # Owner, 16 Dec: SEC EDGAR, Federal Reserve, BLS, Company IR (AAPL/NVDA/MSFT), Business Wire,
-    # PR Newswire Earnings / M&A / Health, CNBC Earnings, FRED (fetched only when FRED_API_KEY is set).
-    "supplementary_feeds": [f for f in DEFAULT_SUPPLEMENTARY_FEEDS if f["key"] == "cnbc_earnings"],
-    "press_release_feeds": [f for f in DEFAULT_PRESS_RELEASE_FEEDS
-                            if f["key"] in ("pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health")],
+    # Active sources: SEC EDGAR, Federal Reserve, BLS, FRED (only when FRED_API_KEY is set), company newsrooms
+    # (AAPL/NVDA/MSFT), CNBC Earnings, Business Wire, PR Newswire Earnings / M&A / Health.
+    "supplementary_feeds": list(DEFAULT_SUPPLEMENTARY_FEEDS),
+    "press_release_feeds": list(DEFAULT_PRESS_RELEASE_FEEDS),
     "disabled_sources": [],  # built-in source keys switched off
-    "squad_email_bcc": [],  # owner's blind copy of every email to squad_1 (set in the database, never in code)
+    "squad_email_bcc": [],  # blind copy of every email to the authorised sender (set in the database, never in code)
     "score_weights": DEFAULT_SCORE_WEIGHTS,
     "enable_macro_trading": False,
     "gemini_daily_call_budget": 18,

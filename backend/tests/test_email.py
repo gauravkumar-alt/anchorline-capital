@@ -132,7 +132,6 @@ def test_watchlist_add_and_exclude(db, resend, resend_fake, gemini, gem_script, 
 
 
 def test_effective_next_session(db, resend, resend_fake, gemini, gem_script, clock):
-    from anchorline.settings import PILOT_END
     row = _email(db, resend_fake, text="From tomorrow's session set min quality score to 70")
     gem_script.responses = [_instr([("min_quality_score", "set", 70)], effective="next_session")]
     clock.set(clock().replace(hour=23))  # after the close on 16 Dec (UTC 23:00 = 18:00 NY)

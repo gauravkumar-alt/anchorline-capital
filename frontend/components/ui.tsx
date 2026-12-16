@@ -239,7 +239,7 @@ export function greeting(name?: string) {
 
 /* ------------------------------------------------------------------ charts */
 export function EquityChart({ points, field = "equity", height = 240 }: { points: { t: string; [k: string]: any }[]; field?: string; height?: number }) {
-  if (!points?.length) return <Empty>No portfolio snapshots yet. The scheduler records one every 15 minutes once Alpaca is connected.</Empty>;
+  if (!points?.length) return <Empty>No portfolio history yet. A new point is added every 15 minutes.</Empty>;
   const data: any[] = points.map((p) => ({ ...p, label: fmtTime(p.t) }));
   const vals = data.map((d) => d[field] as number);
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max((hi - lo) * 0.15, hi * 0.002);

@@ -24,12 +24,15 @@ from anchorline import market_calendar as mc  # noqa: E402
 from anchorline.clients.alpaca import BrokerError, BrokerTimeout  # noqa: E402
 from anchorline.clients.gemini import GeminiClient  # noqa: E402
 from anchorline.clients.resend import ResendClient  # noqa: E402
-from anchorline.models import Base, NewsEvent, NewsSource  # noqa: E402
+from anchorline.models import Base, NewsEvent  # noqa: E402
 from anchorline.settings import Settings, set_settings  # noqa: E402
 
 WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"0123456789abcdef0123456789abcdef").decode()
 UTC = timezone.utc
 
+
+# A general media feed used only by tests (not part of the live source set).
+TEST_MEDIA_FEED = {"key": "cnbc_business", "name": "CNBC Business News", "url": "https://www.cnbc.com/id/10001147/device/rss/rss.html"}
 
 def nyc(d: date, hh: int, mm: int = 0) -> datetime:
     from zoneinfo import ZoneInfo
@@ -66,10 +69,10 @@ def db(settings):
     s = dbmod.SessionLocal()
     cs.ensure_initial_config(s)
     # Tests exercise trading logic with a fixed, explicit source set (independent of the live 7-source default):
-    # company IR for NVDA/AAPL/MSFT and both CNBC feeds, plus the defaults.
+    # company IR for NVDA/AAPL/MSFT, a general media feed, plus the defaults.
     from anchorline.models import Configuration
     row = s.query(Configuration).one()
-    row.values = {**row.values, "ir_feeds": dict(cs.DEFAULT_IR_FEEDS), "supplementary_feeds": list(cs.DEFAULT_SUPPLEMENTARY_FEEDS),
+    row.values = {**row.values, "ir_feeds": dict(cs.DEFAULT_IR_FEEDS), "supplementary_feeds": list(cs.DEFAULT_SUPPLEMENTARY_FEEDS) + [TEST_MEDIA_FEED],
                   "press_release_feeds": list(cs.DEFAULT_PRESS_RELEASE_FEEDS), "disabled_sources": []}
     mc.store_calendar(s, calendar_rows())
     s.commit()

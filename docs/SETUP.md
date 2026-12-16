@@ -2,7 +2,7 @@
 
 Everything below needs your own accounts or credentials. The code is ready. Do the steps in order. Total time is about 60–90 minutes, and everything is free tier.
 
-> **Timing.** The 15 Dec US session opens at **20:00 IST**. To trade in that session, finish at least steps 1–7 before then. The daily report goes out 60 minutes before each open (19:00 IST).
+> **Timing.** US sessions open at 09:30 New York time (20:00 IST in winter). Finish at least steps 1–8 before an open for the agent to trade in it. The daily report goes out 60 minutes before each open.
 
 Never paste a secret into GitHub, a chat or a document. Secrets go only into the Render, Vercel, Supabase and GitHub *Secrets* screens.
 
@@ -18,7 +18,7 @@ Never paste a secret into GitHub, a chat or a document. Secrets go only into the
 ## 2. Gemini API key (≈3 min)
 1. https://aistudio.google.com/apikey → *Create API key* (free tier, no billing).
 2. In AI Studio → *Usage & limits*, note the **requests per day** for your Flash model. If it is lower than 21, set `gemini_daily_call_budget` to (RPD − 3) later by email or SQL. The default is 18.
-3. Keep the key for step 7 (`GEMINI_API_KEY`). The model defaults to `gemini-flash-latest`. If AI Studio lists a different model name, set `GEMINI_MODEL`.
+3. Keep the key for step 7 (`GEMINI_API_KEY`). The model defaults to `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as fallback. If AI Studio lists different model names, set `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`.
 
 ## 3. FRED key and SEC contact (≈3 min)
 1. https://fred.stlouisfed.org/docs/api/api_key.html → request a free key (`FRED_API_KEY`).
@@ -26,8 +26,8 @@ Never paste a secret into GitHub, a chat or a document. Secrets go only into the
 3. `SEC_USER_AGENT` must contain a real contact email, as SEC fair-access rules require. Example: `AnchorlineCapital research yourname@yourdomain`.
 
 ## 4. Supabase database and scheduler (≈10 min)
-1. https://supabase.com → New project (Free). Choose a strong DB password and a region near US-East.
-2. **SQL Editor** → paste and run `backend/migrations/001_schema.sql`. This creates 26 tables with row-level security on.
+1. https://supabase.com → New project (Free). Choose a strong DB password and a region close to your Render region (`render.yaml` uses Frankfurt, so pick an EU region such as eu-west-1).
+2. **SQL Editor** → paste and run `backend/migrations/001_schema.sql`, then `backend/migrations/003_email_replies.sql`. This creates 26 tables with row-level security on, plus the email BCC and thread columns.
 3. **Project Settings → Database → Connection string → Session pooler** (IPv4; Render cannot reach the IPv6-only direct host). Copy the URI and insert your password. This is `DATABASE_URL`.
 4. Leave `002_scheduler.sql` for step 8, after Render gives you a URL.
 
@@ -49,7 +49,7 @@ Limits: a free Gmail account can send to 100 recipients a day from Apps Script; 
 *Alternative:* `EMAIL_PROVIDER=resend` keeps the original Resend path (needs a verified domain to send to squad_1; see `RESEND_*` in `.env.example`).
 
 ## 6. GitHub repository (≈5 min)
-On your machine (the GitHub CLI is installed but not logged in):
+On your machine, with the GitHub CLI installed:
 ```bash
 gh auth login
 ```
@@ -57,15 +57,15 @@ gh auth login
 cd <this project folder> && git init && git add . && git commit -m "Anchorline autonomous paper-trading system"
 ```
 ```bash
-gh repo create anchorline-capital --public --source . --push
+gh repo create anchorline-capital --private --source . --push
 ```
-Check that `git ls-files` shows no `.env` file. `.gitignore` already excludes secrets. A public repo also makes GitHub Actions minutes unlimited.
+Check that `git ls-files` shows no `.env` file. `.gitignore` already excludes secrets.
 
 ## 7. Render backend (≈10 min)
 1. https://render.com → New → **Blueprint** → pick the repo. Render reads `render.yaml`.
 2. Fill every `sync: false` variable from steps 1–4 and `backend/.env` (`MAIL_RELAY_SECRET` from there). Also set:
    - `CRON_SECRET`: a long random string. Generate one with `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`.
-   - `CORS_ORIGINS`: your Vercel URL from step 9. Use `*` temporarily, then fix it.
+   - `CORS_ORIGINS`: your Vercel URL from step 9 (update it after step 9). Optionally `CORS_ORIGIN_REGEX` to allow Vercel preview addresses too.
    - `ALERT_RECIPIENT`: the email that receives critical alerts.
 3. Deploy. Open `https://<app>.onrender.com/health`. It should return `{"status":"ok","database":true,...}`. In the logs, look for `Alpaca paper account verified at startup`.
 4. Sign-in is **off** (`REQUIRE_LOGIN=false`): the dashboard opens on a page where you pick Investment Head, Family or Owner. Only if you set `REQUIRE_LOGIN=true` do you need users. Then, in Render → Shell (or locally with `DATABASE_URL` set), create them; the password is prompted, minimum 12 characters:
@@ -85,7 +85,7 @@ python -m anchorline.cli create-user anand owner "Mr Anand"
 
 ## 8. Turn on the autonomous scheduler (≈5 min)
 1. Supabase → SQL Editor → open `backend/migrations/002_scheduler.sql`, replace `REPLACE_WITH_CRON_SECRET` and `REPLACE_WITH_RENDER_APP`, then run it. This calls `/internal/tick` every minute and keeps both Render and Supabase awake.
-2. GitHub → repo → Settings → Secrets and variables → Actions → add `TICK_URL` = `https://<app>.onrender.com/internal/tick` and `CRON_SECRET`. This turns on the 5-minute backup trigger.
+2. Optional backup trigger: copy `docs/github-workflows/tick.yml` (and `ci.yml` for automatic tests) into `.github/workflows/` and push. This needs a GitHub token with the `workflow` scope. Then GitHub → repo → Settings → Secrets and variables → Actions → add `TICK_URL` = `https://<app>.onrender.com/internal/tick` and `CRON_SECRET`. pg_cron alone is enough; the backup only helps if pg_cron stops.
 3. Verify with `select * from cron.job_run_details order by start_time desc limit 5;` (status `succeeded`). The Karthik dashboard → Operations should show *Scheduler: Running*.
 
 ## 9. Vercel frontend (≈5 min)
@@ -100,7 +100,7 @@ python -m anchorline.cli create-user anand owner "Mr Anand"
 | Paper connectivity | Karthik → Operations: *Alpaca paper: Connected*; equity ≈ $100,000 |
 | News ingestion | News intelligence tab fills within ~5 min |
 | Gemini | After 20:00 IST, News tab shows analyses; Operations shows Gemini usage |
-| Inbound email | From `squad_1@pg27.mesaschool.co`, send to the relay's Gmail address: *"Reduce the maximum number of simultaneous positions to three."* → Configuration tab shows v2; an ack email arrives |
+| Inbound email | From `squad_1@pg27.mesaschool.co`, send to the relay's Gmail address: *"Reduce the maximum number of simultaneous positions to three."* → Configuration tab shows a new version; a confirmation reply arrives in the same thread |
 | Rejection | Send *"Increase single-stock exposure to 15%"* → rejected, rejection email |
 | Daily report | Arrives ~19:00 IST; Operations → Email deliveries shows status *sent* with a Gmail message id, and the email is in that Gmail's Sent folder |
 | Trading | During the session: Trades & decisions shows BUY/NO_TRADE decisions with risk checks; orders appear in the Alpaca paper dashboard |

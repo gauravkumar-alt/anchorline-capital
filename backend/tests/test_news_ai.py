@@ -1,4 +1,3 @@
-import json
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -7,7 +6,7 @@ from sqlalchemy import select
 
 from anchorline import config_store as cs
 from anchorline.analysis import analyse_event, prefilter
-from anchorline.clients.gemini import GeminiBudgetExhausted, GeminiClient
+from anchorline.clients.gemini import GeminiBudgetExhausted
 from anchorline.decision import decide
 from anchorline.models import NewsAnalysis, NewsEvent, NewsEventRelationship, NewsSource, SystemEvent
 from anchorline.news import sources as S
@@ -310,12 +309,12 @@ def test_owner_source_set_reads_only_the_chosen_sources(db, settings):
     assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "fred", "ir:AAPL", "ir:NVDA", "ir:MSFT",
                                                "pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health",
                                                "cnbc_earnings"}
-    # apply the default source set as a new config version, as done live on 16 Dec
+    # apply the default source set as a new config version
     _, cur = cs.current_config(db)
     keys = ("ir_feeds", "supplementary_feeds", "press_release_feeds", "disabled_sources")
     proposed = {**cur, **{k: cs.DEFAULTS[k] for k in keys}}
     cs.apply_config(db, proposed, [cs.ChangeResult(k, cs.DEFAULTS[k], True, "owner", cs.DEFAULTS[k], cur.get(k)) for k in keys],
-                    "owner via chat", "limit to 7 sources")
+                    "owner", "apply the default source set")
     db.commit()
     _, cfg = cs.current_config(db)
     called = []

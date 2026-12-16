@@ -1,6 +1,6 @@
 {
- "run_at": "2026-12-16T15:32:57.613027+05:30",
- "automated_total": 105,
+ "run_at": "2026-12-16T16:39:01.391140+05:30",
+ "automated_total": 107,
  "automated_failed": 0,
  "cases": [
   {
@@ -13,7 +13,7 @@
    "type": "Automated",
    "evidence": "test_live_endpoint_refused",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-02",
@@ -25,7 +25,7 @@
    "type": "Automated",
    "evidence": "test_live_key_refused",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-03",
@@ -37,7 +37,7 @@
    "type": "Automated",
    "evidence": "test_missing_credentials_fail_closed",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-04",
@@ -61,7 +61,7 @@
    "type": "Automated",
    "evidence": "test_sec_edgar_ingestion_maps_ticker_and_items",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-06",
@@ -73,7 +73,7 @@
    "type": "Automated",
    "evidence": "test_company_ir_rss_ingestion",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-07",
@@ -85,7 +85,7 @@
    "type": "Automated",
    "evidence": "test_fed_feed_classifies_fomc",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-08",
@@ -97,7 +97,7 @@
    "type": "Automated",
    "evidence": "test_fred_ingestion_emits_only_observations",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-09",
@@ -109,7 +109,7 @@
    "type": "Automated",
    "evidence": "test_bls_ingestion_and_error",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-10",
@@ -121,7 +121,7 @@
    "type": "Automated",
    "evidence": "test_press_release_feeds_ingested_with_ticker_and_trust",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-11",
@@ -133,7 +133,7 @@
    "type": "Automated",
    "evidence": "test_business_wire_keeps_english_original_only",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-12",
@@ -157,7 +157,7 @@
    "type": "Automated",
    "evidence": "test_owner_source_set_reads_only_the_chosen_sources",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-14",
@@ -169,7 +169,7 @@
    "type": "Automated",
    "evidence": "test_ticker_extraction_and_invalid_ticker",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-15",
@@ -181,7 +181,7 @@
    "type": "Automated",
    "evidence": "test_duplicate_detection_and_corroboration",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-16",
@@ -193,7 +193,7 @@
    "type": "Automated",
    "evidence": "test_stale_news_rejected_and_attributed",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-17",
@@ -205,7 +205,7 @@
    "type": "Automated",
    "evidence": "test_source_failure_is_isolated_and_logged",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-18",
@@ -217,7 +217,7 @@
    "type": "Automated",
    "evidence": "test_illiquid_non_watchlist_ticker_never_reaches_gemini",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-19",
@@ -239,9 +239,9 @@
    "steps": "Check source status on the live database and dashboard",
    "expected": "All 12 sources fetch without errors",
    "type": "Live check",
-   "evidence": "Live news_sources table, 16 Dec 15:02 IST",
+   "evidence": "Live news_sources table and dashboard, 16 Dec",
    "result": "PENDING",
-   "notes": "11 of 12 OK. BLS hit its keyless daily limit; key added 16 Dec, recheck at 17:01 IST"
+   "notes": "11 of 12 fetching. BLS key is set; its first keyed fetch is still to be confirmed"
   },
   {
    "id": "TC-21",
@@ -265,7 +265,7 @@
    "type": "Automated",
    "evidence": "test_gemini_schema_valid_and_tokens_tracked",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-23",
@@ -277,7 +277,7 @@
    "type": "Automated",
    "evidence": "test_gemini_incorrect_json_is_retried_then_no_trade",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-24",
@@ -289,7 +289,7 @@
    "type": "Automated",
    "evidence": "test_gemini_rate_limit_keeps_event_pending",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-25",
@@ -301,7 +301,7 @@
    "type": "Automated",
    "evidence": "test_gemini_outage + test_gemini_outage_tick_makes_no_trades",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-26",
@@ -313,7 +313,7 @@
    "type": "Automated",
    "evidence": "test_gemini_budget_enforced",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-27",
@@ -325,7 +325,7 @@
    "type": "Automated",
    "evidence": "test_unsupported_ticker_claim_forces_no_trade",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-28",
@@ -337,7 +337,7 @@
    "type": "Automated",
    "evidence": "test_low_confidence_no_trade",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-29",
@@ -349,7 +349,7 @@
    "type": "Automated",
    "evidence": "test_single_stock_exposure_above_10pct_rejected",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-30",
@@ -361,7 +361,7 @@
    "type": "Automated",
    "evidence": "test_existing_holding_plus_pending_counts_toward_cap",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-31",
@@ -373,7 +373,7 @@
    "type": "Automated",
    "evidence": "test_insufficient_cash_rejected",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-32",
@@ -385,7 +385,7 @@
    "type": "Automated",
    "evidence": "test_stale_quote_and_market_closed_rejected",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-33",
@@ -397,7 +397,7 @@
    "type": "Automated",
    "evidence": "test_outside_pilot_window_rejected",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-34",
@@ -409,7 +409,7 @@
    "type": "Automated",
    "evidence": "test_emergency_halt_blocks_entries",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-35",
@@ -421,7 +421,7 @@
    "type": "Automated",
    "evidence": "test_sell_recommendation_never_shorts",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-36",
@@ -433,7 +433,7 @@
    "type": "Automated",
    "evidence": "test_sell_flags_existing_position_for_exit",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-37",
@@ -445,7 +445,7 @@
    "type": "Automated",
    "evidence": "test_valid_buy_then_take_profit_exit_end_to_end",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-38",
@@ -457,7 +457,7 @@
    "type": "Automated",
    "evidence": "test_duplicate_submission_is_idempotent",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-39",
@@ -469,7 +469,7 @@
    "type": "Automated",
    "evidence": "test_partial_fill_then_cancel_opens_partial_position",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-40",
@@ -481,7 +481,7 @@
    "type": "Automated",
    "evidence": "test_broker_timeout_resolved_by_client_order_id",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-41",
@@ -493,7 +493,7 @@
    "type": "Automated",
    "evidence": "test_reconciliation_mismatch_halts_entries",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-42",
@@ -517,7 +517,7 @@
    "type": "Automated",
    "evidence": "test_mandatory_deadline_exit_is_submitted",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-44",
@@ -529,7 +529,7 @@
    "type": "Automated",
    "evidence": "test_unauthorised_sender_rejected_silently",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-45",
@@ -541,7 +541,7 @@
    "type": "Automated",
    "evidence": "test_spoofed_authorised_address_fails_authentication + test_inbound_spoof_without_gmail_pass_ignored",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-46",
@@ -553,7 +553,7 @@
    "type": "Automated",
    "evidence": "test_authorised_valid_instruction_applied_with_ack + test_inbound_instruction_applied_and_ack_queued",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-47",
@@ -577,7 +577,7 @@
    "type": "Automated",
    "evidence": "test_conflicting_instruction_rejected_atomically",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-49",
@@ -589,12 +589,12 @@
    "type": "Automated",
    "evidence": "test_ambiguous_instruction_requests_clarification",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-50",
    "area": "Email questions",
-   "requirement": "Answer squad_1's questions (16 Dec)",
+   "requirement": "Answer squad_1's questions",
    "test": "Question answered from records, in thread, with owner BCC",
    "steps": "squad_1 emails 'Did we trade anything today?'",
    "expected": "Reply in the same thread using only database facts; owner BCC'd",
@@ -613,19 +613,19 @@
    "type": "Automated",
    "evidence": "test_bcc_not_claimed_when_old_relay_does_not_confirm_it",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-52",
    "area": "Email questions",
-   "requirement": "Answer squad_1's questions (16 Dec)",
+   "requirement": "Answer squad_1's questions",
    "test": "Live question reply and BCC",
-   "steps": "Update relay to v2; squad_1 sends a question",
+   "steps": "squad_1 sends a question to the live system",
    "expected": "Threaded reply within ~5 min; owner gets BCC",
    "type": "Live check",
-   "evidence": "Not run yet",
-   "result": "NOT RUN",
-   "notes": "Waiting for relay script v2 to be pasted"
+   "evidence": "BCC: live test email 16 Dec, Gmail id recorded, owner confirmed receipt",
+   "result": "PENDING",
+   "notes": "BCC confirmed live. The threaded answer awaits a live question from squad_1"
   },
   {
    "id": "TC-53",
@@ -637,7 +637,7 @@
    "type": "Automated",
    "evidence": "test_quiet_day_report_sent_once",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-54",
@@ -647,9 +647,9 @@
    "steps": "Make the email provider fail",
    "expected": "Status failed; report retried next tick",
    "type": "Automated",
-   "evidence": "test_report_not_marked_sent_when_resend_fails + test_daily_report_queued_once_and_requeued_after_relay_failure",
+   "evidence": "test_report_not_marked_sent_when_send_fails + test_daily_report_queued_once_and_requeued_after_relay_failure",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-55",
@@ -685,7 +685,7 @@
    "type": "Automated",
    "evidence": "test_duplicate_job_prevention_and_lock + test_expired_lock_is_taken_over_after_crash",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-58",
@@ -697,7 +697,7 @@
    "type": "Automated",
    "evidence": "test_karthik_access + test_owner_access + test_family_rep_access_and_isolation",
    "result": "PASS",
-   "notes": "Run 16 Dec 2026 15:32 IST"
+   "notes": "Run 16 Dec 2026 16:39 IST"
   },
   {
    "id": "TC-59",

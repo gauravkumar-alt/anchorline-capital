@@ -43,15 +43,15 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 
 | ID | Result | Evidence |
 |---|---|---|
-| SRC-01 | PASS | All 15 addresses answered from this Mac in 0.05–3 s: 13 feeds returned items, FRED answered (400 without a key, as expected), BLS answered |
+| SRC-01 | PASS | All 15 addresses answered from a test machine in 0.05–3 s: 13 feeds returned items, FRED answered (400 without a key, as expected), BLS answered |
 | SRC-02 | PASS | On the live system, 12/12 active sources up with recent successes. Earlier one-off errors (SEC timeout, one Fed 404) recovered with 0 failures since |
-| SRC-03 | FRED PASS · BLS WAITING | FRED: 6 items with the key. BLS: last error was the keyless daily limit; first keyed fetch due about 17:00 IST |
+| SRC-03 | FRED PASS · BLS PENDING at time of writing | FRED: 6 items with the key. BLS: last error was the keyless daily limit; first keyed fetch due about 17:00 IST |
 | SRC-04 | PASS | Last 24 h: SEC 408 items (367 with ticker), Fed 46, CNBC 29, Business Wire 29, PR Newswire 62, company newsrooms 52, FRED 6, BLS 5 |
 | SRC-05 | PASS | Fetched at set intervals (SEC 5 min; press 10 min; company and Fed 15 min; FRED/BLS 6 h). Never blocked: 0 × 403/429 |
 | SRC-06 | **FIXED** | 19 SEC items had excerpts of 304–600 characters (filing metadata, not articles). Now capped at 300 for every source; the 19 rows were trimmed and a test added. Commit `33480ca` |
 
 **Websites read:**
-- 10 websites, 16 addresses in all: sec.gov, federalreserve.gov, stlouisfed.org, bls.gov, apple.com, nvidianews.nvidia.com, news.microsoft.com, cnbc.com, businesswire.com and prnewswire.com.
+- 10 websites, 15 addresses in all: sec.gov, federalreserve.gov, stlouisfed.org, bls.gov, apple.com, nvidianews.nvidia.com, news.microsoft.com, cnbc.com, businesswire.com and prnewswire.com.
 - All are public RSS feeds or official APIs. Nothing is scraped from web pages.
 
 ## End to end
@@ -64,7 +64,7 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 | E2E-04 | PASS | 11 decisions, all NO_TRADE with reasons (score below 65, stale news, SELL with nothing held, owner cancelled) |
 | E2E-05 | N/A today | Nothing qualifies yet; the agent will act at 20:00 IST only if it does |
 | E2E-06 | N/A today | No open positions |
-| E2E-07 | WAITING | Tonight's 19:00 IST report |
+| E2E-07 | PENDING at time of writing | Tonight's 19:00 IST report |
 | E2E-08 | PASS | **106/106** automated tests pass (105 + the new excerpt test) |
 
 ## Email loop
@@ -73,12 +73,12 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 |---|---|---|
 | MAIL-01 | PASS | Relay checking in (last 16:14 IST) |
 | MAIL-02 | PASS | "[TEST] Anchorline live test…" queued 16:10, sent 16:14 IST with Gmail id `1a27e73c66350af4` |
-| MAIL-03 | PASS | Relay confirmed the BCC; the owner confirmed the copy arrived in their inbox at 16:14 IST ("to squad_1, bcc: me") |
-| MAIL-04 | WAITING | Needs squad_1 to ask a question |
-| MAIL-05 | WAITING | Needs squad_1 to send "Raise the max per stock to 12%" |
-| MAIL-06 | WAITING | Needs squad_1 to send "Thanks" |
-| MAIL-07 | WAITING | Needs one email from any other address |
-| MAIL-08 | WAITING | Tonight's 19:00 IST report |
+| MAIL-03 | PASS | Relay confirmed the BCC; the owner confirmed the copy arrived at 16:14 IST |
+| MAIL-04 | PENDING at time of writing | Needs squad_1 to ask a question |
+| MAIL-05 | PENDING at time of writing | Needs squad_1 to send "Raise the max per stock to 12%" |
+| MAIL-06 | PENDING at time of writing | Needs squad_1 to send "Thanks" |
+| MAIL-07 | PENDING at time of writing | Needs one email from any other address |
+| MAIL-08 | PENDING at time of writing | Tonight's 19:00 IST report |
 
 ## Dashboards (live site, desktop and 375 px phone width)
 
@@ -109,9 +109,9 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 
 | ID | Result |
 |---|---|
-| RPT-01 | WAITING |
-| RPT-02 | WAITING |
-| RPT-03 | WAITING |
+| RPT-01 | PENDING at time of writing |
+| RPT-02 | PENDING at time of writing |
+| RPT-03 | PENDING at time of writing |
 
 ## Things found
 
@@ -120,6 +120,4 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 3. **Open, not urgent:**
    - The overview and owner APIs take about 4 s with 20 people at once on Render's free plan.
    - Fine for a few viewers. Caching those two answers for 30 s would bring them under 1 s.
-4. **Note:**
-   - v2 of the configuration history names the owner in "changed by".
-   - Changing that history was blocked earlier and left as is.
+4. **Fixed after the run:** the dashboard API showed a personal email address (the BCC setting) and a name in configuration history. The API now hides private addresses and shows roles only; the database record is unchanged.

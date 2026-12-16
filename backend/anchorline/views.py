@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from . import config_store as cs
 from . import market_calendar as mc
-from .models import (CompletedTrade, Configuration, ConfigurationHistory, EmailReport, Family, FamilyAllocation,
+from .models import (CompletedTrade, ConfigurationHistory, EmailReport, Family, FamilyAllocation,
                      IncomingEmail, LearningLog, NewsAnalysis, NewsEvent, NewsSource, OperatingCost, Order,
                      PortfolioSnapshot, Position, SchedulerRun, SourcePerformance, SystemEvent, TradeDecision, utcnow)
 from .risk import AccountState, get_state
@@ -167,6 +167,41 @@ def health(db: Session, live_error: Optional[str]) -> Dict[str, Any]:
     }
 
 
+# Values that stay in the database but are never sent to the dashboards (personal addresses).
+PRIVATE_CONFIG_KEYS = {"squad_email_bcc"}
+
+
+def _hide(key: str, value: Any) -> Any:
+    if key not in PRIVATE_CONFIG_KEYS:
+        return value
+    n = len(value) if isinstance(value, list) else int(bool(value))
+    return f"{n} address{'es' if n != 1 else ''} (hidden)"
+
+
+def public_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: _hide(k, v) for k, v in cfg.items()}
+
+
+def public_changes(changes: Any) -> Any:
+    if not isinstance(changes, dict):
+        return changes
+    return {k: ({kk: _hide(k, vv) for kk, vv in v.items()} if isinstance(v, dict) else _hide(k, v)) for k, v in changes.items()}
+
+
+def public_changed_by(by: Optional[str]) -> Optional[str]:
+    """Only roles and the authorised email address are shown, never a person's name or the tool used."""
+    if by and by.lower().startswith("owner"):
+        return "Owner"
+    return by
+
+
+def public_sender(address: Optional[str], authorised: bool) -> Optional[str]:
+    """Unauthorised senders are shown by domain only."""
+    if authorised or not address or "@" not in address:
+        return address
+    return "someone at " + address.rsplit("@", 1)[1]
+
+
 def karthik_overview(db: Session, live: Optional[AccountState], live_error: Optional[str]) -> Dict[str, Any]:
     acct = account_view(db, live)
     completed = completed_list(db)
@@ -178,7 +213,7 @@ def karthik_overview(db: Session, live: Optional[AccountState], live_error: Opti
     decisions = db.execute(select(TradeDecision).order_by(TradeDecision.created_at.desc()).limit(150)).scalars().all()
     learning = db.execute(select(LearningLog).order_by(LearningLog.created_at.desc()).limit(50)).scalars().all()
     emails_in = db.execute(select(IncomingEmail).order_by(IncomingEmail.received_at.desc()).limit(30)).scalars().all()
-    reports = db.execute(select(EmailReport).order_by(EmailReport.created_at.desc()).limit(30)).scalars().all()
+    reports = db.execute(select(EmailReport).where(EmailReport.kind != "test").order_by(EmailReport.created_at.desc()).limit(30)).scalars().all()
     exposure = (acct["long_market_value"] / acct["equity"] * 100) if acct.get("equity") else None
     return {
         "account": acct, "starting_equity": STARTING_EQUITY,
@@ -197,11 +232,11 @@ def karthik_overview(db: Session, live: Optional[AccountState], live_error: Opti
         "learning": [{"at": iso(l.created_at), "source": db.get(NewsSource, l.source_id).name, "old": l.old_score,
                       "new": l.new_score, "version": l.version, "reason": l.reason, "dimensions": l.dimensions,
                       "evidence": l.evidence, "period": l.evaluation_period} for l in learning],
-        "config": {"version": ver, "values": cfg,
-                   "history": [{"version": h.version, "previous": h.previous_version, "changes": h.changes, "by": h.changed_by,
+        "config": {"version": ver, "values": public_config(cfg),
+                   "history": [{"version": h.version, "previous": h.previous_version, "changes": public_changes(h.changes), "by": public_changed_by(h.changed_by),
                                 "reason": h.reason, "effective_from": iso(h.effective_from), "at": iso(h.created_at),
                                 "email_id": h.source_email_id} for h in history]},
-        "incoming_emails": [{"id": e.id, "at": iso(e.received_at), "from": e.from_address, "subject": e.subject,
+        "incoming_emails": [{"id": e.id, "at": iso(e.received_at), "from": public_sender(e.from_address, bool(e.sender_authorised)), "subject": e.subject,
                              "authorised": e.sender_authorised, "classification": e.classification, "outcome": e.outcome,
                              "interpretation": e.interpretation, "validation": e.validation, "config_version": e.config_version}
                             for e in emails_in],

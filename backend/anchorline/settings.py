@@ -45,11 +45,10 @@ class Settings:
     bls_api_key: Optional[str] = None
     sec_user_agent: Optional[str] = None
     auth_secret: str = ""
-    require_login: bool = False  # owner's choice (15 Dec): dashboards open without sign-in; REQUIRE_LOGIN=true restores it
+    require_login: bool = False  # dashboards open without sign-in; REQUIRE_LOGIN=true requires passwords
     cron_secret: str = ""
     cors_origins: list = field(default_factory=lambda: ["http://localhost:3000"])
     cors_origin_regex: Optional[str] = None  # e.g. Vercel preview + production URLs
-    public_base_url: str = "http://localhost:8000"
     environment: str = "development"
 
     @classmethod
@@ -84,7 +83,6 @@ class Settings:
             cron_secret=e("CRON_SECRET", ""),
             cors_origins=[o.strip() for o in e("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
             cors_origin_regex=e("CORS_ORIGIN_REGEX") or None,
-            public_base_url=e("PUBLIC_BASE_URL", "http://localhost:8000"),
             environment=e("ENVIRONMENT", "development"),
         )
 

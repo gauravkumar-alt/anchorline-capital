@@ -31,7 +31,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: REQUIRE_LOGIN
-        value: "false"  # owner's choice: dashboards open without sign-in; set true to require passwords
+        value: "false"  # dashboards open without sign-in; set "true" to require passwords
       - key: EMAIL_PROVIDER
         value: gmail
       - key: MAIL_RELAY_SECRET
@@ -42,11 +42,15 @@ services:
         value: squad_1@pg27.mesaschool.co
       - key: SEC_USER_AGENT
         sync: false
+      - key: FRED_API_KEY
+        sync: false
+      - key: BLS_API_KEY
+        sync: false
       - key: AUTH_SECRET
         generateValue: true
       - key: CRON_SECRET
         sync: false
       - key: CORS_ORIGINS
-        value: http://localhost:3000
+        value: https://anchorline-capital-six.vercel.app
       - key: CORS_ORIGIN_REGEX
         value: https://anchorline-capital-(six|[a-z0-9]+-mesa-ai-class)\.vercel\.app

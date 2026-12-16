@@ -63,7 +63,7 @@ class SourceError(RuntimeError):
     pass
 
 
-def _clean(text: str, limit: int = 400) -> str:
+def _clean(text: str, limit: int = 300) -> str:
     text = re.sub(r"<[^>]+>", " ", html.unescape(text or ""))
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit]

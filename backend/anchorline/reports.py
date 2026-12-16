@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from . import market_calendar as mc
 from .clients.gemini import GeminiClient, GeminiUnavailable, GeminiInvalidResponse
-from .models import (CompletedTrade, ConfigurationHistory, EmailReport, LearningLog, NewsAnalysis, NewsEvent,
+from .models import (CompletedTrade, ConfigurationHistory, LearningLog, NewsAnalysis, NewsEvent,
                      NewsSource, OperatingCost, Order, Position, SchedulerRun, SystemEvent, TradeDecision, utcnow)
 from .risk import AccountState, get_state
 from .settings import COMPLETED_TRADE_TARGET, MAX_SINGLE_STOCK_EXPOSURE_PCT, STARTING_EQUITY

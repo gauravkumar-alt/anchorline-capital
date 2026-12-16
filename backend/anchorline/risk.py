@@ -13,8 +13,8 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .clients.alpaca import PaperModeError, assert_paper_url
-from .models import Order, Position, SystemState, TradeDecision, utcnow
+from .clients.alpaca import assert_paper_url
+from .models import Position, SystemState, TradeDecision, utcnow
 from .settings import MAX_SINGLE_STOCK_EXPOSURE_PCT, PILOT_END, PILOT_START
 
 

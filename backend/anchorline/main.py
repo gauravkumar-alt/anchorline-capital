@@ -14,7 +14,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from . import views
-from .auth import ROLES, authenticate, current_user, issue_token, require, throttle_login
+from .auth import authenticate, current_user, issue_token, require, throttle_login
 from .clients.alpaca import AlpacaClient, BrokerError, PaperModeError
 from .clients.resend import WebhookVerificationError, verify_svix_signature
 from .db import SessionLocal, engine, get_db

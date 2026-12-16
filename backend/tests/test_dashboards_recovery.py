@@ -119,7 +119,7 @@ def test_quiet_day_report_sent_once(db, alpaca, gemini, gem_script, resend, rese
     assert len([m for m in resend_fake.sent if "daily report" in m["subject"]]) == 1
 
 
-def test_report_not_marked_sent_when_resend_fails(db, alpaca, gemini, resend, resend_fake, clock, no_ingest, monkeypatch):
+def test_report_not_marked_sent_when_send_fails(db, alpaca, gemini, resend, resend_fake, clock, no_ingest, monkeypatch):
     monkeypatch.setattr("anchorline.clients.gemini.time.sleep", lambda s: None)
     clock.set(nyc(date(2026, 12, 16), 8, 45)); alpaca.now = clock(); alpaca.is_open = False
     resend_fake.fail_send = True
@@ -211,3 +211,24 @@ def test_open_access_mode_serves_views_without_sign_in(db, settings, monkeypatch
 def clock_now():
     from anchorline.models import utcnow
     return utcnow()
+
+
+def test_dashboard_never_shows_personal_addresses_names_or_test_emails(client, db, clock):
+    from anchorline import config_store as cs
+    from anchorline.models import IncomingEmail
+    _, cfg = cs.current_config(db)
+    cs.apply_config(db, dict(cfg, squad_email_bcc=["private.person@example.org"]),
+                    [cs.ChangeResult("squad_email_bcc", ["private.person@example.org"], True, "", ["private.person@example.org"], [])],
+                    changed_by="owner (Jane Doe, via chat)", reason="bcc")
+    db.add(EmailReport(kind="test", recipient="squad_1@pg27.mesaschool.co", subject="[TEST] check", status="sent", provider="gmail"))
+    db.add(IncomingEmail(resend_email_id="gmail:x9", from_address="stranger@outside.example", subject="hi",
+                         sender_authorised=False, classification="other", outcome="ignored", received_at=clock()))
+    db.commit()
+    h = tok(client, "karthik")
+    raw = client.get("/api/karthik/overview", headers=h).text
+    assert "private.person@example.org" not in raw and "Jane Doe" not in raw and "via chat" not in raw
+    assert "[TEST]" not in raw and "stranger@" not in raw
+    body = client.get("/api/karthik/overview", headers=h).json()
+    assert body["config"]["values"]["squad_email_bcc"] == "1 address (hidden)"
+    assert body["config"]["history"][0]["by"] == "Owner"
+    assert body["incoming_emails"][0]["from"] == "someone at outside.example"

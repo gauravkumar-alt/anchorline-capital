@@ -146,7 +146,7 @@ function Overview({ d, onDecision }: { d: any; onDecision: (id: number) => void 
               <CheckRow done={now >= s.cutoff} time={istClock(s.cutoff)} title="Last time for new entries" />
               <CheckRow done={now >= s.exits} time={istClock(s.exits)} title="Positions due today are sold" />
               <CheckRow done={now >= s.close} time={istClock(s.close)} title="Market closes · records reconciled" />
-              <p className="pt-2 text-[11px] text-ink-400">Ticks follow the clock; the report tick needs a confirmed send. The agent itself uses Alpaca's market calendar.</p>
+              <p className="pt-2 text-[11px] text-ink-400">Times follow Alpaca's market calendar. The report is marked sent only after Gmail confirms delivery.</p>
             </div>
           )}
         </Card>

@@ -1,6 +1,6 @@
 # Anchorline: full live test plan
 
-Status: **plan only, nothing run yet.** Tests start when the owner gives the command.
+Status: **executed on 16 Dec 2026.** Results are in [LIVE_TEST_RESULTS.md](LIVE_TEST_RESULTS.md).
 Target system: Render backend, Supabase database, Alpaca Paper, Gmail relay, Vercel dashboard.
 Suggested window: 16:00–18:30 IST, so tests don't overlap the 19:00 IST report or the 20:00 IST market open.
 
@@ -20,7 +20,7 @@ Nothing is assumed: if a check cannot be made, it is reported as not run.
 | INT-05 | Asset lookup | Tradable/shortable flags returned; an invalid symbol is rejected cleanly |
 | INT-06 | Reconciliation | Positions and open orders in the database equal Alpaca's (both empty today) |
 | INT-07 | Snapshot write path | The latest `portfolio_snapshots` row equals Alpaca's account values |
-| INT-08 | Order path (**decision needed**) | See "Decisions" below |
+| INT-08 | Order path | Not run: see "Decisions" below |
 
 ## 2. Database: tables, columns and rows
 
@@ -52,7 +52,7 @@ The agent does **not scrape web pages**. It reads public RSS feeds and official 
 
 | ID | Test | Pass when |
 |---|---|---|
-| SRC-01 | Reachability from this Mac | Every address answers 200 with a parseable feed |
+| SRC-01 | Reachability from a test machine | Every address answers 200 with a parseable feed |
 | SRC-02 | Reachability from Render (where the agent runs) | Every source's last fetch on the live system succeeded, with its time |
 | SRC-03 | Access and keys | FRED and BLS accept their keys (BLS: first keyed fetch at ~16:58 IST) |
 | SRC-04 | Items and tickers | Items fetched per source in the last 24 h, and how many carried a ticker |
@@ -77,15 +77,15 @@ The agent does **not scrape web pages**. It reads public RSS feeds and official 
 | ID | Test | Pass when |
 |---|---|---|
 | MAIL-01 | Relay is alive | The Gmail relay checks in every 5 minutes |
-| MAIL-02 | Outbound | A labelled test email to squad_1 is sent, with a Gmail id (**needs your OK**) |
-| MAIL-03 | BCC | You receive the BCC copy, and the database marks it confirmed |
+| MAIL-02 | Outbound | A labelled test email to squad_1 is sent, with a Gmail id |
+| MAIL-03 | BCC | The owner receives the BCC copy, and the database marks it confirmed |
 | MAIL-04 | Question | squad_1 asks a question; the reply lands **in the same thread** within ~5 min and uses only real figures |
 | MAIL-05 | Rejected instruction | squad_1 asks for something forbidden (e.g. "raise max per stock to 12%"); reply explains the rejection; **no setting changes** |
 | MAIL-06 | Acknowledgement | squad_1 sends "Thanks"; reply in thread says nothing was traded or changed |
 | MAIL-07 | Outsider ignored | An email from any other address gets no reply and changes nothing |
-| MAIL-08 | Daily report email | Tonight's 19:00 report arrives at squad_1 with your BCC |
+| MAIL-08 | Daily report email | The 19:00 IST report arrives at squad_1 with the owner's BCC |
 
-Each squad_1 test email uses 1–2 Gemini calls (MAIL-04/05). Tonight the agent has only 4 analyses left, so email tests reduce how much news it can analyse during the session.
+Each squad_1 test email uses 1–2 Gemini calls (MAIL-04/05). On 16 Dec only 4 analyses were left in the day's Gemini budget, so email tests reduced how much news the agent could analyse during the session.
 
 ## 6. Dashboard: every page and tab (each "frame")
 
@@ -120,16 +120,15 @@ Load is kept on read-only endpoints. It never calls Gemini, the broker or email,
 
 | ID | Test | Pass when |
 |---|---|---|
-| RPT-01 | Report figures | Every number in tonight's report (equity, cash, trades, decisions, news counts) matches the database and Alpaca at the time it was written |
+| RPT-01 | Report figures | Every number in the 16 Dec report (equity, cash, trades, decisions, news counts) matches the database and Alpaca at the time it was written |
 | RPT-02 | Quiet-day wording | If no trade was filled, the report says "No trade executed today" and gives the real reasons |
 | RPT-03 | Links and theses | Every trade in the report has its news link and thesis |
 
-Not included, by the owner's choice: security, free-tier usage, recovery and time-zone checks.
+Out of scope for this run: security, free-tier usage, recovery and time-zone checks.
 
-## Decisions (confirmed by the owner, 16 Dec)
+## Decisions (confirmed by the owner before the run)
 
 1. **Alpaca:** read-only live checks (INT-01 to INT-07). INT-08 is not run: no order is placed, because the brief forbids orders without a news catalyst. The order flow is covered by the automated tests.
-2. **Email:** full loop. I send one labelled test email to squad_1 (with your BCC). Then someone with squad_1 access sends 3 emails: a question, a forbidden change, and "Thanks". MAIL-07 (outsider) needs one email from any other address.
+2. **Email:** full loop. One labelled test email is sent to squad_1 (with the owner's BCC). Then someone with squad_1 access sends 3 emails: a question, a forbidden change, and "Thanks". MAIL-07 (outsider) needs one email from any other address.
 3. **Load:** moderate, read-only, auto-stop above 5% errors.
 
-**Runs only on the owner's command.**

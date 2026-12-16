@@ -80,8 +80,8 @@ export function TestCases() {
         </div>
       </Card>
       <p className="px-1 text-[12px] text-ink-500">
-        Automated results come from the full backend test run ({data.automated_total} tests, fakes for Alpaca, Gemini and Gmail).
-        Live checks were made on the deployed system. The same cases are in docs/Anchorline_Test_Cases.xlsx.
+        Automated results come from the full test run ({data.automated_total} tests, using stand-ins for Alpaca, Gemini and Gmail).
+        Live checks were made on the deployed system.
       </p>
     </div>
   );

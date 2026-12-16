@@ -138,9 +138,6 @@ class AlpacaClient:
             params["after"] = after_iso
         return self._t("GET", "/v2/account/activities/FILL", params=params) or []
 
-    def portfolio_history(self, period: str = "1M", timeframe: str = "1D") -> Dict[str, Any]:
-        return self._t("GET", "/v2/account/portfolio/history", params={"period": period, "timeframe": timeframe}) or {}
-
     # -- market data -------------------------------------------------------
     def snapshot(self, symbol: str) -> Optional[Dict[str, Any]]:
         return self._d(f"/v2/stocks/{symbol}/snapshot", params={"feed": self.data_feed})

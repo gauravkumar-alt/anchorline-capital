@@ -1,5 +1,5 @@
 /**
- * Anchorline Gmail relay (Google Apps Script), version 2 (16 Dec: BCC + threaded replies). Paste into a new project at script.google.com while signed in
+ * Anchorline Gmail relay (Google Apps Script), version 2: BCC and threaded replies. Paste into a new project at script.google.com while signed in
  * to the Gmail account that will send the reports and receive squad_1's instructions.
  *
  * It talks to the backend over HTTPS only (free Render blocks SMTP), every 5 minutes:
