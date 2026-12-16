@@ -90,7 +90,7 @@ python -m anchorline.cli create-user anand owner "Mr Anand"
 
 ## 9. Vercel frontend (≈5 min)
 1. https://vercel.com → Add New → Project → import the repo → **Root Directory: `frontend`**.
-2. Environment variable `NEXT_PUBLIC_API_URL` = `https://<app>.onrender.com`. Deploy.
+2. Environment variable `NEXT_PUBLIC_API_URL` = `https://<app>.onrender.com` (Production and Preview). Deploy. With Root Directory `frontend`, every push to `main` redeploys the site automatically.
 3. Put the Vercel URL into Render's `CORS_ORIGINS` and redeploy Render.
 4. Open the Vercel URL and open each of the three views.
 

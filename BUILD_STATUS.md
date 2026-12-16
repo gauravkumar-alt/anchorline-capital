@@ -57,7 +57,7 @@ _Last updated: 16 Dec 2026, IST._
 | Part | Status |
 |---|---|
 | Backend (Render, Frankfurt) | Live: `https://anchorline-api.onrender.com`, `/health` reports `alpaca_paper_only` |
-| Frontend (Vercel) | Live: `https://anchorline-capital-six.vercel.app` (`anchorline-capital.vercel.app` belongs to an unrelated project) |
+| Frontend (Vercel) | Live: `https://anchorline-capital-six.vercel.app`, redeployed automatically on every push to `main` (Root Directory `frontend`); (`anchorline-capital.vercel.app` belongs to an unrelated project) |
 | Database (Supabase, eu-west-1) | Live: 26 tables, RLS on all |
 | Scheduler (Supabase pg_cron) | Active since 15 Dec: tick every minute, secret in Vault, all ticks ok in the 16 Dec live test |
 | Gmail relay (Apps Script) | Active since 15 Dec; daily reports and replies sent with Gmail message ids; BCC confirmed 16 Dec |
