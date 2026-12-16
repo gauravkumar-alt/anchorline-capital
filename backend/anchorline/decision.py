@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import market_calendar as mc
-from .market import quote_age_seconds
+from .market import liquidity_failure, quote_age_seconds
 from .models import MarketSnapshot, NewsAnalysis, NewsEvent, Position, TradeDecision, utcnow
 from .risk import AccountState, Proposal, evaluate_entry, first_failure, get_state, set_state
 from .scoring import score_trade
@@ -69,9 +69,9 @@ def decide(db: Session, ev: NewsEvent, an: Optional[NewsAnalysis], snap: Optiona
         reason = f"confidence {a.get('confidence'):.2f} below minimum {cfg['min_confidence']}"
     elif snap is None:
         reason = "market data unavailable"
-    elif cfg.get("trade_universe") == "watchlist_plus_liquid" and ev.ticker not in (cfg.get("watchlist") or []) and (
-            (snap.price or 0) < cfg["min_price"] or (snap.avg_volume_20d or 0) < cfg["min_avg_volume"]):
-        reason = f"outside watchlist and fails liquidity filter (price {snap.price}, avg volume {snap.avg_volume_20d})"
+    elif cfg.get("trade_universe") == "watchlist_plus_liquid" and ev.ticker not in (cfg.get("watchlist") or []) and \
+            liquidity_failure(snap, cfg):
+        reason = f"outside watchlist and fails liquidity filter: {liquidity_failure(snap, cfg)}"
     if reason:
         return _save(db, _decision(ev, an, snap, cfg_version, "NO_TRADE", "no_trade", rejection_reason=reason, **common))
 

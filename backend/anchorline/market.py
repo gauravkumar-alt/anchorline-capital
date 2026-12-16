@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from datetime import datetime, timedelta, timezone
 from statistics import mean, pstdev
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 
@@ -68,6 +68,31 @@ def take_snapshot(db: Session, alpaca, ticker: str, session_open: Optional[datet
     db.add(row)
     db.flush()
     return row
+
+
+# The free Alpaca feed ("iex") only counts trades on the IEX exchange, which handles roughly 2-3% of US
+# consolidated volume. min_avg_volume is configured in consolidated (whole-market) shares, so when a snapshot
+# came from IEX the threshold is scaled down by IEX's share instead of comparing two different measures.
+IEX_VOLUME_SHARE = 0.025
+
+
+def volume_threshold(cfg: Dict[str, Any], feed: Optional[str]) -> float:
+    base = float(cfg["min_avg_volume"])
+    return base * IEX_VOLUME_SHARE if (feed or "iex") == "iex" else base
+
+
+def liquidity_failure(snap: Optional[MarketSnapshot], cfg: Dict[str, Any]) -> Optional[str]:
+    """None when the snapshot passes the price and volume screen, else a plain reason with the numbers."""
+    if snap is None:
+        return "no market data to screen liquidity"
+    if (snap.price or 0) < cfg["min_price"]:
+        return f"price {snap.price} below minimum {cfg['min_price']}"
+    need = volume_threshold(cfg, snap.feed)
+    if (snap.avg_volume_20d or 0) < need:
+        feed = snap.feed or "iex"
+        scaled = f" ({feed.upper()}-only volume; threshold is {cfg['min_avg_volume']:,.0f} whole-market shares x {IEX_VOLUME_SHARE})" if feed == "iex" else ""
+        return f"20-day avg volume {snap.avg_volume_20d or 0:,.0f} below {need:,.0f}{scaled}"
+    return None
 
 
 def quote_age_seconds(snap: MarketSnapshot, now: Optional[datetime] = None) -> float:

@@ -27,7 +27,7 @@ from .email_commands import process_email
 from .execution import (exit_reason_for, reconcile, refresh_orders, submit, submit_exit, sync_fills,
                         update_positions_from_orders)
 from .learning import update_from_trade
-from .market import take_snapshot
+from .market import liquidity_failure, take_snapshot
 from .models import (CompletedTrade, EmailReport, IncomingEmail, JobLock, LearningLog, MarketSnapshot, NewsAnalysis,
                      NewsEvent, PortfolioSnapshot, Position, SchedulerRun, TradeDecision, utcnow)
 from .news.ingest import run_ingestion
@@ -264,10 +264,10 @@ def tick(db: Session, deps: Deps, trigger: str = "cron", now: Optional[datetime]
                         record_event(db, "warning", "market", f"Snapshot failed for {ev.ticker}: {e}")
                 if ev.ticker not in watch:
                     # screen non-watchlist names BEFORE spending a Gemini call
-                    if snap is None or (snap.price or 0) < cfg["min_price"] or (snap.avg_volume_20d or 0) < cfg["min_avg_volume"]:
+                    why = liquidity_failure(snap, cfg)
+                    if why:
                         ev.prefilter_status = "skipped"
-                        ev.prefilter_reason = ("not on watchlist and fails liquidity screen" if snap else
-                                               "not on watchlist and no market data to screen liquidity")
+                        ev.prefilter_reason = f"not on watchlist and fails liquidity screen: {why}"[:250]
                         continue
                 an = analyse_event(db, deps.gemini, ev, snap, budget - GEMINI_RESERVE)
                 db.commit()

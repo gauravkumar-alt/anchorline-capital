@@ -331,3 +331,21 @@ def test_illiquid_non_watchlist_ticker_never_reaches_gemini(db, alpaca, gemini, 
 def test_base_url_with_v2_suffix_accepted(settings):
     from anchorline.clients.alpaca import AlpacaClient
     assert AlpacaClient(base_url="https://paper-api.alpaca.markets/v2/").base_url == "https://paper-api.alpaca.markets"
+
+
+def test_liquidity_threshold_scales_for_iex_only_volume():
+    # IEX sees ~2.5% of US volume: 1,000,000 whole-market shares ~ 25,000 IEX shares.
+    from anchorline.market import liquidity_failure, volume_threshold
+    from anchorline.models import MarketSnapshot
+    cfg = {"min_price": 5.0, "min_avg_volume": 1_000_000}
+    assert volume_threshold(cfg, "iex") == 25_000 and volume_threshold(cfg, "sip") == 1_000_000
+    mid_cap_iex = MarketSnapshot(ticker="DAN", price=18.2, avg_volume_20d=124_905, feed="iex")
+    assert liquidity_failure(mid_cap_iex, cfg) is None  # real ~5M shares/day: must pass
+    thin_iex = MarketSnapshot(ticker="LIVE", price=5.1, avg_volume_20d=77, feed="iex")
+    why = liquidity_failure(thin_iex, cfg)
+    assert why and "IEX-only" in why and "25,000" in why
+    same_volume_sip = MarketSnapshot(ticker="DAN", price=18.2, avg_volume_20d=124_905, feed="sip")
+    assert "1,000,000" in liquidity_failure(same_volume_sip, cfg)  # full-market feed keeps the full threshold
+    penny = MarketSnapshot(ticker="FTHM", price=0.02, avg_volume_20d=10_000_000, feed="iex")
+    assert "price" in liquidity_failure(penny, cfg)
+    assert "no market data" in liquidity_failure(None, cfg)

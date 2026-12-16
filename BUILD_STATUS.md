@@ -41,7 +41,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 
 ## Known issues and limitations
 - **Gemini free quota** is small (reported ~20–250 requests/day). It limits analyses to roughly 15 events/day. Liquidity screening and watchlist priority are applied *before* any Gemini call.
-- **IEX data feed** (free) is a single venue, so volume and relative volume are partial.
+- **IEX data feed** (free) is a single venue (~2–3% of US volume), so volume and relative volume are partial. **Fixed 16 Dec:** the liquidity screen compared IEX-only volume against a whole-market threshold (1M shares), which blocked nearly every stock outside the largest caps (89 of 241 items on 15 Dec, e.g. Apple showed 1.4M vs ~50M real). The threshold is now scaled by IEX's share (1M × 0.025 = 25,000 IEX shares); the skip reason shows both numbers. `test_liquidity_threshold_scales_for_iex_only_volume`.
 - **Render free** sleeps after 15 min idle. It is kept awake by the 1-minute pg_cron tick (744 h of 750 free hours in December). The first request after a sleep takes ~1 min.
 - **Dashboard sign-in switched off** at the owner's request (15 Dec). The brief asks for backend-enforced role access; with `REQUIRE_LOGIN=false` anyone with the link can view all three dashboards (read-only). `REQUIRE_LOGIN=true` restores it.
 - **Email provider changed to Gmail** at the user's request (the brief names Resend). Free Render blocks SMTP, so a Google Apps Script relay in the Gmail account sends and receives over HTTPS. Delivery is confirmed only by a Gmail message id.
@@ -51,11 +51,19 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 - FastAPI `on_event` deprecation warning (harmless).
 
 ## Test results
-`backend/tests`: 92 passed (news 10, AI 9, trading 26, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
+`backend/tests`: 96 passed (news 10, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
 
-## Deployment status
+## Deployment status (verified live 15–16 Dec)
 | Part | Status |
 |---|---|
+| Backend (Render, Frankfurt) | Live: `https://anchorline-api.onrender.com`, `/health` reports `alpaca_paper_only` |
+| Frontend (Vercel, team MESA-AI CLASS) | Live: `https://anchorline-capital-six.vercel.app` (note: `anchorline-capital.vercel.app` is an unrelated project) |
+| Database (Supabase, eu-west-1) | Live: 26 tables, RLS on all |
+| Scheduler (Supabase pg_cron) | Active since 15 Dec 18:03 IST: tick every minute, secret in Vault; 720 runs on 15–16 Dec, 0 errors |
+| Gmail relay (Apps Script) | Active since 15 Dec 18:17 IST; first daily report sent 19:04 IST with Gmail message id |
+| GitHub | Private repo `gauravkumar-alt/anchorline-capital`. Workflow files kept in `docs/github-workflows/` (the Mac's token lacks `workflow` scope) |
+
+---|---|
 | Backend (Render) | Not deployed: config ready (`render.yaml`) |
 | Frontend (Vercel) | Not deployed: production build passes |
 | Database (Supabase) | Not created: migration SQL ready |
