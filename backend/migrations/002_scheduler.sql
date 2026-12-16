@@ -18,7 +18,7 @@ select cron.schedule(
       'X-Cron-Secret', (select decrypted_secret from vault.decrypted_secrets where name = 'anchorline_cron_secret')
     ),
     body := '{}'::jsonb,
-    timeout_milliseconds := 5000
+    timeout_milliseconds := 30000
   );
   -- also touches the database every minute so the free project never idles into a pause
   insert into operating_costs(day, service, metric, quantity, estimated_cost_usd, actual_charge_usd, updated_at)
