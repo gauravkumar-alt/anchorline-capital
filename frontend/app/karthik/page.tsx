@@ -180,7 +180,7 @@ function Overview({ d, onDecision }: { d: any; onDecision: (id: number) => void 
               {[
                 ["Scheduler", h.scheduler.stale ? "not running" : "running", !h.scheduler.stale, h.scheduler.last_tick ? fmtTime(h.scheduler.last_tick.at) : "never"],
                 ["Alpaca paper", h.alpaca.ok ? "connected" : "down", h.alpaca.ok, ""],
-                ["News sources", `${h.news_sources.available}/${h.news_sources.total} up`, h.news_sources.available === h.news_sources.total, ""],
+                ["News sources", `${workingSources(d.sources)}/${d.sources.length} working`, workingSources(d.sources) === d.sources.length, ""],
                 ["Gemini", h.gemini.last_issue ? "recent issue" : "ok", !h.gemini.last_issue, ""],
                 ["Email (Gmail relay)", h.email.relay_last_seen ? "connected" : "not set up", !!h.email.relay_last_seen, h.email.relay_last_seen ? fmtTime(h.email.relay_last_seen.at) : ""],
               ].map(([k, v, ok, sub]: any) => (
@@ -337,10 +337,10 @@ function Sources({ d }: { d: any }) {
           { h: "Trust", r: (s) => { const b = Math.round(s.base_credibility * 100), c = Math.round(s.credibility * 100);
               return c === b ? `${c} / 100` : `${c} / 100 (started ${b})`; }, cls: "num" },
           { h: "Stories", r: (s) => s.events, cls: "num text-right" },
-          { h: "Status", r: (s) => { const failing = s.last_error && (!s.last_success_at || (s.last_error_at && s.last_error_at > s.last_success_at));
+          { h: "Status", r: (s) => { const failing = sourceFailing(s);
               return !s.available ? <Badge tone="red">Unavailable</Badge> : failing ? <Badge tone="amber">Failing</Badge> : <Badge tone="green">Working</Badge>; } },
           { h: "Last fetched", r: (s) => fmtTime(s.last_success_at) },
-          { h: "Latest problem", r: (s) => { const failing = s.last_error && (!s.last_success_at || (s.last_error_at && s.last_error_at > s.last_success_at));
+          { h: "Latest problem", r: (s) => { const failing = sourceFailing(s);
               return failing ? <span className="text-rose-700">{L.reason(s.last_error).slice(0, 110)}</span> : <span className="text-ink-400">—</span>; } },
         ]} />
       </Card>
@@ -418,7 +418,7 @@ function Ops({ d }: { d: any }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Kpi label="Scheduler" value={h.scheduler.stale ? "Stale" : "Running"} tone={h.scheduler.stale ? "text-rose-700" : "text-emerald-700"} sub={h.scheduler.last_tick ? fmtTime(h.scheduler.last_tick.at) : "never ran"} />
         <Kpi label="Alpaca paper" value={h.alpaca.ok ? "Connected" : "Down"} tone={h.alpaca.ok ? "text-emerald-700" : "text-rose-700"} sub={L.reason(h.alpaca.error).slice(0, 60)} />
-        <Kpi label="News sources" value={`${h.news_sources.available}/${h.news_sources.total}`} sub="working" />
+        <Kpi label="News sources" value={`${workingSources(d.sources)}/${d.sources.length}`} sub="working" />
         <Kpi label="Gemini" value={h.gemini.last_issue ? "Issue" : "OK"} sub={L.reason(h.gemini.last_issue).slice(0, 60)} />
         <Kpi label="Last report" value={h.email.last_report_status === "sent" ? "Delivered" : h.email.last_report_status ? L.status(h.email.last_report_status) : "None yet"} sub={fmtTime(h.email.last_report_at)} />
         <Kpi label="Cost so far" value={fmtUsd(d.costs.actual_total_usd)} sub="free tiers only" />
@@ -456,6 +456,12 @@ function Ops({ d }: { d: any }) {
     </div>
   );
 }
+
+/** A source is failing when its latest error is newer than its latest successful fetch. */
+function sourceFailing(s: any): boolean {
+  return !!s.last_error && (!s.last_success_at || (!!s.last_error_at && s.last_error_at > s.last_success_at));
+}
+const workingSources = (list: any[]) => list.filter((s) => s.available && !sourceFailing(s)).length;
 
 function usageRows(rows: any[]) {
   const days = Array.from(new Set(rows.map((r) => r.day))).sort().reverse();
