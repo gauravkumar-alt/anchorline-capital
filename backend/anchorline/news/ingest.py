@@ -200,10 +200,11 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
             except S.SourceError:
                 cik_map = None
     aliases = build_aliases(cfg, cik_map)
+    active = active_source_keys(cfg)
     for key, fn in fetchers.items():
         src = srcs.get(key)
-        if src is None or (not force and not _due(src, now)):
-            continue
+        if src is None or key not in active or (not force and not _due(src, now)):
+            continue  # unknown, switched off by configuration, or not due yet
         try:
             items = fn()
             add_usage(db, key.split(":")[0], "requests", 1)
