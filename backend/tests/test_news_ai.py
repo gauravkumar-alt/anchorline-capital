@@ -328,3 +328,24 @@ def test_owner_source_set_reads_only_the_chosen_sources(db, settings):
     run_ingestion(db, cfg, None, settings, NOW, fetchers=fetch, force=True)
     assert "fred" not in called and "fred" not in active_source_keys(cfg)
     assert {s["key"] for s in sources_list(db)} == active_source_keys(cfg)  # dashboards list only active sources
+
+
+def test_pr_newswire_translations_are_dropped():
+    from anchorline.news import sources as S
+    feed = b"""<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+<item><title>Cognizant launches AI mortgage platform (NASDAQ: CTSH)</title>
+<link>https://www.prnewswire.com/news-releases/cognizant-launches-1.html</link><dc:language>en-US</dc:language>
+<pubDate>Tue, 15 Dec 2026 23:51:00 +0000</pubDate></item>
+<item><title>Cognizant fuehrt KI-gestuetzte Hypothekenplattform ein (NASDAQ: CTSH)</title>
+<link>https://www.prnewswire.com/news-releases/cognizant-fuhrt-2.html</link><dc:language>de</dc:language>
+<pubDate>Tue, 15 Dec 2026 23:51:00 +0000</pubDate></item>
+<item><title>Cognizant lance un service hypothecaire (NASDAQ: CTSH)</title>
+<link>https://www.prnewswire.com/news-releases/cognizant-lance-3.html</link><dc:language>fr</dc:language>
+<pubDate>Tue, 15 Dec 2026 23:51:00 +0000</pubDate></item>
+<item><title>Untagged release (NYSE: XYZ)</title><link>https://www.prnewswire.com/news-releases/untagged-4.html</link>
+<pubDate>Tue, 15 Dec 2026 23:51:00 +0000</pubDate></item>
+</channel></rss>"""
+    items = S.parse_rss(feed, source_key="pr_prn_mergers", source_name="PR Newswire", category="press_release",
+                        classification="company_release")
+    assert [i.headline.split()[0] for i in items] == ["Cognizant", "Untagged"]
+    assert items[0].ticker == "CTSH" and "launches" in items[0].headline

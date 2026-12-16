@@ -52,7 +52,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 - FastAPI `on_event` deprecation warning (harmless).
 
 ## Test results
-`backend/tests`: 99 passed (news 13, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
+`backend/tests`: 100 passed (news 14, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
 
 ## Deployment status (verified live 15–16 Dec)
 | Part | Status |

@@ -184,6 +184,11 @@ def parse_rss(content: bytes, source_key: str, source_name: str, category: str,
         link = _wire_link(link)
         if link is None:
             continue
+        # PR Newswire (and other feeds) tag each release's language (en-US, de, fr, es...): a translated copy of the
+        # same release must not count as a second source, so keep English only. Items with no tag are kept.
+        lang = (e.get("language") or "").strip().lower()
+        if lang and not lang.startswith("en"):
+            continue
         pub = _dt(e.get("published") or e.get("updated"))
         items.append(RawItem(
             source_key=source_key, source_name=source_name, category=category,
