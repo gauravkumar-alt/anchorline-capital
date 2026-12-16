@@ -249,6 +249,24 @@ def _answer_question(db: Session, row: IncomingEmail, resend, gem: GeminiClient,
     return row
 
 
+def _acknowledge(db: Session, row: IncomingEmail, resend, chk: Dict[str, Any], reason: str, now: datetime) -> IncomingEmail:
+    """Every genuine squad_1 email gets a reply in its thread, even when it asks for nothing. Fixed text, no AI."""
+    why = {"forwarded": "It looks like a forwarded message, so it was not treated as an instruction.",
+           "other": "It did not ask a question or request a setting change."}[reason]
+    body_t = (f"Thanks, your email was received ({mc.to_ist(now)}). {why}\n\n"
+              "No trade was placed and no setting was changed.\n\n"
+              "You can reply with:\n"
+              "- a question, e.g. \"Did we trade anything today?\" or \"Why didn't we buy CTSH?\"\n"
+              "- a setting change, e.g. \"Set minimum quality score to 70\" or \"Add PLTR to the watchlist\"\n\n"
+              "—\nAnchorline Capital (paper trading)")
+    rep = send_email(db, resend, "email_ack", AUTHORISED_INSTRUCTION_SENDER, f"Re: {row.subject or 'your email'}",
+                     f"<div style=\"white-space:pre-wrap\">{htmllib.escape(body_t)}</div>", body_t,
+                     idempotency_key=f"rcv-{row.id}", thread_gmail_id=_thread_id(row))
+    row.reply_email_id = rep.id
+    row.outcome = "acknowledged"
+    return row
+
+
 def process_email(db: Session, row: IncomingEmail, resend, gem: GeminiClient,
                   now: Optional[datetime] = None) -> IncomingEmail:
     now = now or utcnow()
@@ -277,9 +295,9 @@ def process_email(db: Session, row: IncomingEmail, resend, gem: GeminiClient,
                      {"sender_check": chk})
         return row  # no reply to unauthorised senders (avoid backscatter/spoof amplification)
     if is_forwarded(row.subject, body):
-        row.classification, row.outcome = "not_an_instruction", "ignored"
+        row.classification = "not_an_instruction"
         row.validation = {"sender_check": chk, "reason": "forwarded message"}
-        return row
+        return _acknowledge(db, row, resend, chk, "forwarded", now)
     text = _strip_quoted(body)
     cfg_version, current = cs.current_config(db, now)
     interp: Dict[str, Any]
@@ -312,9 +330,9 @@ def process_email(db: Session, row: IncomingEmail, resend, gem: GeminiClient,
     if not interp["is_configuration_instruction"]:
         if interp.get("is_question"):
             return _answer_question(db, row, resend, gem, text, current, chk, attempts, now)
-        row.classification, row.outcome = "not_an_instruction", "ignored"
+        row.classification = "not_an_instruction"
         row.validation = {"sender_check": chk}
-        return row
+        return _acknowledge(db, row, resend, chk, "other", now)
     row.classification = "instruction"
     if interp["ambiguities"] or not interp["changes"]:
         row.outcome = "clarification_requested"

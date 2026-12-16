@@ -211,10 +211,12 @@ def test_unanswerable_question_says_so(api, db, gemini, gem_script, clock):
     assert db.get(EmailReport, row.reply_email_id).thread_gmail_id == "q2"
 
 
-def test_chit_chat_still_ignored(api, db, gemini, gem_script, clock):
+def test_every_squad_1_email_gets_a_threaded_reply(api, db, gemini, gem_script, clock):
     api.post("/internal/mail/inbound", headers=H, json={"messages": [{"id": "c1", "raw": raw(subject="Thanks", body="Thanks!")}]})
     row = db.execute(select(IncomingEmail)).scalar_one()
     gem_script.responses = [{"is_configuration_instruction": False, "is_question": False, "reasoning": "thanks",
                              "changes": [], "ambiguities": [], "effective": "immediately"}]
     process_email(db, row, GmailRelayMailer(), gemini, clock())
-    assert row.outcome == "ignored" and row.reply_email_id is None
+    rep = db.get(EmailReport, row.reply_email_id)
+    assert row.outcome == "acknowledged" and rep.kind == "email_ack" and rep.thread_gmail_id == "c1"
+    assert "no setting was changed" in rep.body_text and len(gem_script.requests) == 1  # one AI call to classify, none to reply

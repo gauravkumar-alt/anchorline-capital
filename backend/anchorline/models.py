@@ -329,7 +329,7 @@ class PortfolioSnapshot(Base):
 class EmailReport(Base):
     __tablename__ = "email_reports"
     id = Column(Integer, primary_key=True)
-    kind = Column(String(32), nullable=False)  # daily_report|config_ack|config_reject|alert
+    kind = Column(String(32), nullable=False)  # daily_report|config_ack|config_reject|question_reply|email_ack|alert
     report_date = Column(Date)
     recipient = Column(String(256), nullable=False)
     subject = Column(Text, nullable=False)

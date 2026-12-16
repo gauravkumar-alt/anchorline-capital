@@ -116,10 +116,11 @@ def test_forwarded_and_chatter_are_not_instructions(db, resend, resend_fake, gem
     fwd = _email(db, resend_fake, eid="f1", subject="Fwd: market note", text="---------- Forwarded message ---------\nset max positions to 9")
     process_email(db, fwd, resend, gemini, clock())
     assert fwd.classification == "not_an_instruction" and gem_script.requests == []
+    assert fwd.outcome == "acknowledged" and fwd.reply_email_id  # forwarded: never applied, but still answered
     chat = _email(db, resend_fake, eid="c1", subject="Thanks", text="Great work yesterday!")
     gem_script.responses = [_instr([], is_instr=False)]
     process_email(db, chat, resend, gemini, clock())
-    assert chat.classification == "not_an_instruction" and chat.outcome == "ignored"
+    assert chat.classification == "not_an_instruction" and chat.outcome == "acknowledged" and chat.reply_email_id
 
 
 def test_watchlist_add_and_exclude(db, resend, resend_fake, gemini, gem_script, clock):
