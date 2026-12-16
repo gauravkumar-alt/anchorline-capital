@@ -349,3 +349,18 @@ def test_pr_newswire_translations_are_dropped():
                         classification="company_release")
     assert [i.headline.split()[0] for i in items] == ["Cognizant", "Untagged"]
     assert items[0].ticker == "CTSH" and "launches" in items[0].headline
+
+
+def test_every_stored_excerpt_is_at_most_300_chars(db, settings):
+    from anchorline.news import sources as S
+    from anchorline.news.ingest import run_ingestion
+    from anchorline.models import NewsEvent
+    from anchorline import config_store as cs
+    long = "Filed: 2026-12-15 AccNo: 1 Size: 5 KB " + "Item 5.02: Departure of Directors " * 30
+    item = S.RawItem(source_key="sec_edgar", source_name="SEC EDGAR", category="regulatory", external_id="x1",
+                     headline="8-K filed by TEST CORP", url="https://www.sec.gov/x1", excerpt=long,
+                     published_at=NOW, event_at=NOW, ticker="AAPL")
+    _, cfg = cs.current_config(db)
+    run_ingestion(db, cfg, None, settings, NOW, fetchers={"sec_edgar": lambda: [item]}, force=True)
+    ev = db.execute(select(NewsEvent).where(NewsEvent.external_id == "x1")).scalar_one()
+    assert len(ev.excerpt) <= 300

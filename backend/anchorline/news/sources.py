@@ -125,7 +125,7 @@ def parse_sec_atom(content: bytes, cik_map: Dict[int, Dict[str, str]]) -> List[R
             continue
         cik = int(m.group("cik"))
         info = cik_map.get(cik)
-        summary = _clean(e.get("summary", ""), 600)
+        summary = _clean(e.get("summary", ""), 300)  # item codes are read from the full summary below
         found_items = re.findall(r"Item (\d\.\d\d)", e.get("summary", ""))
         form = m.group("form")
         material = [f"{i} {MATERIAL_8K_ITEMS[i]}" for i in found_items if i in MATERIAL_8K_ITEMS]

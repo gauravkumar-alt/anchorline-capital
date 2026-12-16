@@ -26,6 +26,7 @@ IR_BASE_CREDIBILITY = 0.85
 MEDIA_BASE_CREDIBILITY = 0.60
 # A company's own release via a newswire: authoritative on its own facts, but promotional and unaudited,
 # so it starts below company IR sites (0.85) and above general media (0.60). Learning adjusts it with outcomes.
+MAX_EXCERPT_CHARS = 300  # storage rule: headline, short excerpt and link only, never full articles
 PRESS_RELEASE_BASE_CREDIBILITY = 0.75
 FETCH_INTERVAL_MIN = {"regulatory": 5, "company_ir": 15, "central_bank": 15, "economic_data": 360, "media": 10,
                       "press_release": 10}
@@ -147,7 +148,7 @@ def store_item(db: Session, src: NewsSource, item: S.RawItem, cfg: Dict[str, Any
                 break
     ev = NewsEvent(
         event_uid=str(uuid.uuid4()), source_id=src.id, external_id=item.external_id[:256], content_hash=h,
-        headline=item.headline[:1000], url=item.url, excerpt=item.excerpt, source_category=item.category,
+        headline=item.headline[:1000], url=item.url, excerpt=(item.excerpt or "")[:MAX_EXCERPT_CHARS], source_category=item.category,
         published_at=pub, event_at=item.event_at, ingested_at=now, company=item.company, ticker=ticker,
         classification=item.classification, is_macro=item.is_macro, cluster_id=cluster_id or str(uuid.uuid4()),
         duplicate_status=dup_status, verification_status="corroborated" if related else "single_source",
