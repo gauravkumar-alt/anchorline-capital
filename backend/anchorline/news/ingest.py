@@ -13,7 +13,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.orm import Session
 
 from ..models import NewsEvent, NewsEventRelationship, NewsSource, utcnow
-from ..ops import add_usage, record_event
+from ..ops import add_usage, record_event, scrub
 from . import sources as S
 
 BASE_CREDIBILITY = {
@@ -210,7 +210,7 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
             items = fn()
             add_usage(db, key.split(":")[0], "requests", 1)
         except Exception as e:  # source failures never stop other sources
-            src.last_error_at, src.last_error = now, str(e)[:500]
+            src.last_error_at, src.last_error = now, scrub(e)[:500]
             src.consecutive_failures = (src.consecutive_failures or 0) + 1
             src.available = src.consecutive_failures < 3
             stats["errors"][key] = str(e)[:200]

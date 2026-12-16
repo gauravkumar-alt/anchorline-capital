@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import date
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,12 +24,28 @@ FREE_TIER_LIMITS = {
     ("fred", "requests"): None,
 }
 
-_SECRET_PAT = re.compile(r"(re_[A-Za-z0-9_]{8,}|AIza[0-9A-Za-z\-_]{20,}|whsec_[A-Za-z0-9+/=]{10,}|PK[A-Z0-9]{16,}|key=[^&\s]+)")
+_SECRET_PAT = re.compile(r"(re_[A-Za-z0-9_]{8,}|AIza[0-9A-Za-z\-_]{20,}|whsec_[A-Za-z0-9+/=]{10,}|PK[A-Z0-9]{16,}"
+                         r"|(?i:key)\s*[=:]\s*['\"]?[A-Za-z0-9_\-]{8,})")
+
+
+def _configured_secrets() -> List[str]:
+    try:
+        from .settings import get_settings
+        s = get_settings()
+    except Exception:  # settings not loadable (e.g. during import in tools): pattern-based scrubbing still applies
+        return []
+    names = ("alpaca_key_id", "alpaca_secret_key", "gemini_api_key", "resend_api_key", "resend_webhook_secret",
+             "fred_api_key", "bls_api_key", "auth_secret", "cron_secret", "mail_relay_secret")
+    return [v for v in (getattr(s, n, None) for n in names) if isinstance(v, str) and len(v) >= 8]
 
 
 def scrub(text: Any) -> str:
-    """Never let secrets reach logs, the database or emails."""
-    return _SECRET_PAT.sub("[redacted]", str(text))
+    """Never let secrets reach logs, the database or emails: known key formats, any "key: …" value,
+    and the literal value of every configured secret."""
+    out = str(text)
+    for v in _configured_secrets():
+        out = out.replace(v, "[redacted]")
+    return _SECRET_PAT.sub("[redacted]", out)
 
 
 def record_event(db: Session, severity: str, component: str, message: str,

@@ -363,3 +363,21 @@ def test_every_stored_excerpt_is_at_most_300_chars(db, settings):
     run_ingestion(db, cfg, None, settings, NOW, fetchers={"sec_edgar": lambda: [item]}, force=True)
     ev = db.execute(select(NewsEvent).where(NewsEvent.external_id == "x1")).scalar_one()
     assert len(ev.excerpt) <= 300
+
+
+def test_source_error_never_stores_an_api_key(db, settings, monkeypatch):
+    from anchorline.news.ingest import run_ingestion
+    from anchorline.ops import scrub
+    from anchorline import config_store as cs
+    monkeypatch.setattr(settings, "bls_api_key", "abcdef0123456789abcdef0123456789")
+    assert "abcdef0123456789" not in scrub("The key:abcdef0123456789abcdef0123456789 provided by the User is invalid")
+    assert "zz99" not in scrub("BLS: 'The key: zz99yy88xx77ww66 provided is invalid'")
+
+    def bad():
+        raise RuntimeError("BLS: REQUEST_NOT_PROCESSED ['The key:abcdef0123456789abcdef0123456789 provided by the User is invalid']")
+    _, cfg = cs.current_config(db)
+    run_ingestion(db, cfg, None, settings, NOW, fetchers={"bls": bad}, force=True)
+    src = db.execute(select(NewsSource).where(NewsSource.key == "bls")).scalar_one()
+    ev = db.execute(select(SystemEvent).order_by(SystemEvent.id.desc())).scalars().first()
+    assert "abcdef0123456789" not in (src.last_error or "") and "abcdef0123456789" not in ev.message
+    assert "invalid" in src.last_error
