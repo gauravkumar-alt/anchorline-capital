@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { Badge, Card, CategoryBar, CheckRow, ConnectionNote, DarkBars, Display, Dot, Empty, EquityChart, Kpi, Meter, PALETTE, Pebbles, Ring, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
+import { demoDecisionDetail } from "@/lib/demo";
 import { TestCases } from "@/components/TestCases";
 import { api, fmtNum, fmtPct, fmtTime, fmtUsd, signClass } from "@/lib/api";
 
@@ -15,7 +16,7 @@ export default function Karthik() {
   const { data, error, loading } = useApi<any>("/api/karthik/overview", "investment_head", 60_000);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const [detail, setDetail] = useState<any>(null);
-  const openDecision = async (id: number) => setDetail(await api(`/api/karthik/decisions/${id}`));
+  const openDecision = async (id: number) => setDetail(id < 0 ? demoDecisionDetail(id) : await api(`/api/karthik/decisions/${id}`));
 
   return (
     <Shell title="Investment Head · Karthik" tabs={TABS} active={tab} onTab={setTab}>
@@ -245,7 +246,7 @@ function Trades({ d, onDecision }: { d: any; onDecision: (id: number) => void })
   const rejected = d.decisions.filter((x: any) => x.status === "rejected");
   return (
     <div className="space-y-4">
-      <Card title={`Completed round trips (${d.completed_trades.length})`} right={<span className="text-[11px] text-ink-500">Broker-confirmed entry and exit fills only</span>}>
+      <Card title={`Completed round trips (${d.completed_trades.length})`} right={<span className="text-[11px] text-ink-500">{d.demo ? "Sample trades (demo), not real fills" : "Broker-confirmed entry and exit fills only"}</span>}>
         <Table rows={d.completed_trades} empty="No completed trades yet. Trades are only counted after Alpaca confirms both the opening and closing fills."
           onRow={(c) => c.decision_id && onDecision(c.decision_id)} cols={[
             { h: "Ticker", r: (c) => <span className="font-semibold">{c.ticker}</span> },
@@ -436,7 +437,7 @@ function DecisionDrawer({ d, onClose }: { d: any; onClose: () => void }) {
       <aside className="h-full w-full max-w-3xl overflow-y-auto rounded-card bg-[#f6f5f2] p-7 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-ink-500">Decision #{d.id} · {fmtTime(d.created_at)} · config v{d.config_version ?? "—"}</div>
+            <div className="text-[11px] uppercase tracking-wide text-ink-500">{d.demo ? "Sample decision (demo)" : `Decision #${d.id}`} · {fmtTime(d.created_at)} · config v{d.config_version ?? "—"}</div>
             <h3 className="mt-1 text-lg font-semibold">{d.decision} {d.ticker} <Badge tone={statusTone(d.status)}>{d.status}</Badge></h3>
           </div>
           <button onClick={onClose} className="rounded-full bg-white px-3.5 py-1.5 text-[12px] font-medium text-ink-700 shadow-pill hover:bg-ink-50">Close</button>

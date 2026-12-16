@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ReactNode, useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, Role, api, fmtTime, fmtUsd, getSession, setSession } from "@/lib/api";
+import { applyDemo, countRealTrades, reportRealTrades, useDemo } from "@/lib/demo";
 
 /** Category colours used across the dashboards (soft, warm, distinguishable). */
 export const PALETTE = { sage: "#8dbf8a", sky: "#3e6fd9", tang: "#f08c3e", violet: "#6b5bd6", blush: "#f2b8c2", sand: "#d8cbb8", ink: "#1c1b19" };
@@ -26,7 +27,10 @@ export function useApi<T>(path: string, role: Role | Role[], refreshMs = 60_000)
     } finally { setLoading(false); }
   }, [path, role, router]);
   useEffect(() => { load(); const t = setInterval(load, refreshMs); return () => clearInterval(t); }, [load, refreshMs]);
-  return { data, error, loading, reload: load };
+  useEffect(() => { reportRealTrades(countRealTrades(path, data)); }, [path, data]);
+  const demo = useDemo();
+  const shown = useMemo(() => (demo.active && data ? (applyDemo(path, data) as T) : data), [demo.active, path, data]);
+  return { data: shown, error, loading, reload: load };
 }
 
 /* ------------------------------------------------------------------ layout */
@@ -35,6 +39,7 @@ export function Shell<T extends string>({ title, tabs, active, onTab, children }
 }) {
   const router = useRouter();
   const s = typeof window !== "undefined" ? getSession() : null;
+  const demo = useDemo();
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-6 pt-6">
@@ -54,6 +59,13 @@ export function Shell<T extends string>({ title, tabs, active, onTab, children }
           </nav>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <button onClick={demo.toggle} role="switch" aria-checked={demo.active} title="Show or hide sample trades. Sample trades are never stored, counted or reported."
+            className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12px] font-semibold shadow-pill transition ${demo.active ? "border-indigo-300 bg-indigo-600 text-white" : "glass border-white text-ink-700 hover:bg-white"}`}>
+            <span className={`relative inline-block h-3.5 w-6 rounded-full ${demo.active ? "bg-white/40" : "bg-ink-200"}`}>
+              <span className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white shadow transition-all ${demo.active ? "left-3" : "left-0.5"}`} />
+            </span>
+            Demo {demo.active ? "on" : "off"}
+          </button>
           <span className="glass rounded-full border border-white px-3.5 py-2 text-[12px] font-semibold text-amber-700 shadow-pill">Paper trading</span>
           <span className="glass rounded-full border border-white px-3.5 py-2 text-[12px] font-semibold text-ink-700 shadow-pill">IST</span>
           {s ? (
@@ -64,6 +76,16 @@ export function Shell<T extends string>({ title, tabs, active, onTab, children }
           )}
         </div>
       </header>
+      {demo.active && (
+        <div className="mx-auto mt-4 max-w-[1440px] px-6">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-[13px] text-indigo-900">
+            <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Demo</span>
+            <span>Trades, positions and P&amp;L on this page are <b>sample data</b> to show how the dashboard works. They are not real, not counted toward the 20-trade goal, and never appear in reports or emails.
+              {demo.realTrades === 0 ? " Demo mode is on until the agent completes its first real trade." : ""} News, sources and system status stay real.</span>
+            <button onClick={demo.toggle} className="ml-auto rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-indigo-800 shadow-pill hover:bg-indigo-100">Show real data</button>
+          </div>
+        </div>
+      )}
       <main className="mx-auto max-w-[1440px] px-6 pb-12 pt-5">{children}</main>
     </div>
   );
@@ -285,6 +307,7 @@ export function Meter({ label, value, max, unit = "%", hard, color }: { label: s
 export function ConnectionNote({ account }: { account: any }) {
   if (!account) return null;
   if (account.source === "alpaca_live") return <Badge tone="green">Alpaca paper · live {fmtTime(account.as_of)}</Badge>;
+  if (account.source === "demo") return <Badge tone="blue">Demo · sample figures, not real</Badge>;
   if (account.source === "last_snapshot") return <Badge tone="amber">Broker not reachable · last snapshot {fmtTime(account.as_of)}</Badge>;
   return <Badge tone="red">Broker not connected · no account data</Badge>;
 }

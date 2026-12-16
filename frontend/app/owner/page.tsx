@@ -23,6 +23,7 @@ function OwnerView({ d }: { d: any }) {
     { label: "Win rate", v: d.win_rate.rate === null ? "—" : fmtPct(d.win_rate.rate, 0), color: PALETTE.sage },
   ];
   const status = d.risk.halted ? { tone: "red" as const, text: `Trading paused: ${d.risk.halt_reason}` }
+    : d.demo ? { tone: "blue" as const, text: "Demo · sample figures, not real" }
     : !d.account.connected ? { tone: "amber" as const, text: "Risk status unknown: broker not connected" }
     : { tone: "green" as const, text: "Within all risk limits" };
   return (
@@ -38,7 +39,7 @@ function OwnerView({ d }: { d: any }) {
           <div>
             <div className="text-[13px] text-ink-500">Portfolio value</div>
             <Display>{fmtUsd(equity, 0)}</Display>
-            <div className="mt-2 text-[14px] text-ink-500">Return <span className={`font-semibold ${signClass(d.total_return_pct)}`}>{fmtPct(d.total_return_pct)}</span> vs $100,000 start · {d.account.connected ? "live" : d.account.source === "last_snapshot" ? `snapshot ${fmtTime(d.account.as_of)}` : "broker not connected"}</div>
+            <div className="mt-2 text-[14px] text-ink-500">Return <span className={`font-semibold ${signClass(d.total_return_pct)}`}>{fmtPct(d.total_return_pct)}</span> vs $100,000 start · {d.account.source === "demo" ? "sample figures (demo)" : d.account.connected ? "live" : d.account.source === "last_snapshot" ? `snapshot ${fmtTime(d.account.as_of)}` : "broker not connected"}</div>
             <div className="mt-4 space-y-2">
               {legend.map((l) => <div key={l.label} className="flex items-center gap-3 text-[14px]"><Dot color={l.color} />{l.label}<span className="num ml-auto pr-2 font-semibold">{l.v}</span></div>)}
             </div>

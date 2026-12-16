@@ -15,7 +15,7 @@ export default function Family() {
               <div className="grid items-center gap-6 px-8 py-8 md:grid-cols-[1.3fr_auto_1fr]">
                 <div>
                   <h1 className="text-[40px] font-bold leading-[1.05] tracking-tight md:text-[46px]">{d.family.name}</h1>
-                  <p className="mt-3 text-[14px] text-ink-500">Your share of the Anchorline pilot · {d.period.start} → {d.period.end} · {d.data_source === "alpaca_live" ? "live" : d.data_source === "last_snapshot" ? "latest snapshot" : "figures not available"}{d.as_of ? ` as of ${fmtTime(d.as_of)}` : ""}</p>
+                  <p className="mt-3 text-[14px] text-ink-500">Your share of the Anchorline pilot · {d.period.start} → {d.period.end} · {d.data_source === "demo" ? "sample figures (demo)" : d.data_source === "alpaca_live" ? "live" : d.data_source === "last_snapshot" ? "latest snapshot" : "figures not available"}{d.as_of ? ` as of ${fmtTime(d.as_of)}` : ""}</p>
                   {d.allocation.is_demo && <div className="mt-4"><Badge tone="amber">Demo allocation: real family weights were not supplied</Badge></div>}
                 </div>
                 <div className="hidden md:block"><Pebbles colors={[PALETTE.sand, PALETTE.tang, PALETTE.blush, PALETTE.sage]} /></div>
