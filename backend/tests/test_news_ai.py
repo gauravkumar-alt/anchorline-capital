@@ -307,7 +307,7 @@ def test_business_wire_keeps_english_original_only():
 def test_owner_source_set_reads_only_the_chosen_sources(db, settings):
     from anchorline.news.ingest import active_source_keys
     from anchorline.views import sources_list
-    assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "ir:AAPL", "ir:NVDA", "ir:MSFT",
+    assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "fred", "ir:AAPL", "ir:NVDA", "ir:MSFT",
                                                "pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health",
                                                "cnbc_earnings"}
     # apply the default source set as a new config version, as done live on 16 Dec
@@ -321,5 +321,10 @@ def test_owner_source_set_reads_only_the_chosen_sources(db, settings):
     called = []
     fetch = {k: (lambda k=k: called.append(k) or []) for k in ("fred", "ir:NVDA", "cnbc_business", "sec_edgar", "pr_businesswire")}
     run_ingestion(db, cfg, None, settings, NOW, fetchers=fetch, force=True)
-    assert set(called) == {"sec_edgar", "pr_businesswire", "ir:NVDA"}  # switched-off sources are never fetched
+    assert set(called) == {"sec_edgar", "pr_businesswire", "ir:NVDA", "fred"}  # cnbc_business is off: never fetched
+    # a built-in source can be switched off by configuration
+    cs.apply_config(db, {**cfg, "disabled_sources": ["fred"]}, [], "test", "switch FRED off"); db.commit()
+    _, cfg = cs.current_config(db); called.clear()
+    run_ingestion(db, cfg, None, settings, NOW, fetchers=fetch, force=True)
+    assert "fred" not in called and "fred" not in active_source_keys(cfg)
     assert {s["key"] for s in sources_list(db)} == active_source_keys(cfg)  # dashboards list only active sources

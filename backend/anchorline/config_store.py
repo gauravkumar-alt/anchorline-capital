@@ -92,11 +92,11 @@ DEFAULTS: Dict[str, Any] = {
     "sectors": DEFAULT_SECTORS,
     "ir_feeds": DEFAULT_IR_FEEDS,
     # Owner, 16 Dec: SEC EDGAR, Federal Reserve, BLS, Company IR (AAPL/NVDA/MSFT), Business Wire,
-    # PR Newswire Earnings / M&A / Health, CNBC Earnings. FRED is switched on once FRED_API_KEY is set.
+    # PR Newswire Earnings / M&A / Health, CNBC Earnings, FRED (fetched only when FRED_API_KEY is set).
     "supplementary_feeds": [f for f in DEFAULT_SUPPLEMENTARY_FEEDS if f["key"] == "cnbc_earnings"],
     "press_release_feeds": [f for f in DEFAULT_PRESS_RELEASE_FEEDS
                             if f["key"] in ("pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health")],
-    "disabled_sources": ["fred"],  # built-in source keys switched off (FRED until its key is configured)
+    "disabled_sources": [],  # built-in source keys switched off
     "score_weights": DEFAULT_SCORE_WEIGHTS,
     "enable_macro_trading": False,
     "gemini_daily_call_budget": 18,

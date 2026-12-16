@@ -18,7 +18,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 | Gemini client (JSON schema, retries, budget, token tracking) | `clients/gemini.py` |
 | Gmail transport via Apps Script relay (default; works on free Render) | `clients/gmail_relay.py`, `gmail-relay/Code.gs`, `/internal/mail/*` |
 | Resend client + Svix webhook verification (optional alternative) | `clients/resend.py` |
-| News sources (owner's choice, 16 Dec, config v3): SEC EDGAR, Federal Reserve, BLS, Company IR (AAPL, NVDA, MSFT), Business Wire, PR Newswire Earnings / M&A / Health, CNBC Earnings. FRED switches on once `FRED_API_KEY` is set. CNBC Business and PR Newswire Contracts stay in code, switched off | `news/sources.py`, `config_store.py` |
+| News sources (owner's choice, 16 Dec, config v4, 12 active): SEC EDGAR, Federal Reserve, BLS, FRED, Company IR (AAPL, NVDA, MSFT), Business Wire, PR Newswire Earnings / M&A / Health, CNBC Earnings. CNBC Business and PR Newswire Contracts stay in code, switched off | `news/sources.py`, `config_store.py` |
 | Ingestion, URL canonicalisation, dedupe, clustering/corroboration, stale rejection, ticker mapping | `news/ingest.py` |
 | Prefilter + 25-field Gemini analysis with link/ticker validation | `analysis.py` |
 | Market confirmation (price, change, rel. volume, volatility, trend) | `market.py` |
@@ -47,7 +47,7 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 - **Email provider changed to Gmail** at the user's request (the brief names Resend). Free Render blocks SMTP, so a Google Apps Script relay in the Gmail account sends and receives over HTTPS. Delivery is confirmed only by a Gmail message id.
 - **Inbound authentication** relies on Gmail's DMARC/DKIM results for the school domain. This is unverified until a real email is sent.
 - **IR feeds**: only AAPL, NVDA and MSFT feeds are verified to work. Amazon, Meta, Netflix and Broadcom feeds failed (404/403) and were not added. More can be added by email instruction (`ir_feeds`).
-- **News sources** chosen by the owner (16 Dec, config v3): see compliance row 4. FRED is off until its key is added.
+- **News sources** chosen by the owner (16 Dec, config v4): see compliance row 4.
 - **20-trade target** is unlikely in 4 remaining sessions under conservative gates and quota. It is tracked honestly.
 - FastAPI `on_event` deprecation warning (harmless).
 
@@ -93,7 +93,7 @@ Status key: **Built+tested** = implemented and covered by automated tests · **B
 | 2.6 / 13 | Daily report incl. quiet-day statement, honest delivery | Built+tested (live-unverified) | `test_quiet_day_report_sent_once`, `test_report_not_marked_sent_when_resend_fails` |
 | 3 | Gemini, FastAPI, Next.js, Tailwind, Supabase, Alpaca, Resend, Recharts, GitHub | Built, with one deviation | Gmail (Apps Script relay) is the default email transport at the user's request; Resend kept as an option |
 | 3.5 | Free tiers verified + cost tracking | Built | `docs/ARCHITECTURE.md` §11; `operating_costs` table; Operations tab |
-| 4 | Five primary sources + supplementary | Built+tested; 4 of 5 primary types live, **FRED waits for its free API key** | Owner narrowed sources to 7 (config v2), then restored Company IR and added PR Newswire Health (config v3). FRED is implemented and tested; it is switched on as soon as `FRED_API_KEY` is set on Render |
+| 4 | Five primary sources + supplementary | Built+tested; **all 5 primary types live-verified 16 Dec** | SEC, Company IR, Federal Reserve, BLS and FRED all fetching live (FRED first data 16 Dec 14:34 IST: unemployment, CPI, Treasury yields). Supplementary: Business Wire, PR Newswire ×3, CNBC Earnings. Source changes recorded as config v2–v4 |
 | 4.3–4.4 | Event fields, dedupe, stale, attribution, corroboration | Built+tested | `test_duplicate_detection_and_corroboration`, `test_stale_news_rejected_and_attributed` |
 | 5 | 25-field analysis, no invented info, contradictions | Built+tested | schema + `test_unsupported_ticker_claim_forces_no_trade`, link stripping, contradiction test |
 | 5.2 | Market confirmation | Built+tested | `market.py`, score component |
