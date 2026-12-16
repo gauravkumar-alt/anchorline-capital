@@ -124,7 +124,7 @@ def sources_list(db: Session) -> List[Dict[str, Any]]:
         events = db.execute(select(func.count(NewsEvent.id)).where(NewsEvent.source_id == s.id)).scalar_one()
         out.append({"id": s.id, "key": s.key, "name": s.name, "category": s.category, "url": s.url,
                     "base_credibility": s.base_credibility, "credibility": s.credibility, "version": s.credibility_version,
-                    "available": s.available, "last_success_at": iso(s.last_success_at), "last_error": s.last_error,
+                    "available": s.available, "last_success_at": iso(s.last_success_at), "last_error": s.last_error, "last_error_at": iso(s.last_error_at),
                     "events": events,
                     "performance": [{"dimension": p.dimension, "n": p.n, "mean": round(p.mean, 3),
                                      "ci_low": p.ci_low, "ci_high": p.ci_high} for p in perf]})

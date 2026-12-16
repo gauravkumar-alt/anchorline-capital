@@ -1,5 +1,6 @@
 "use client";
 
+import * as L from "@/lib/labels";
 import { Badge, Card, CategoryBar, Display, Dot, Empty, EquityChart, Kpi, PALETTE, Pebbles, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
 import { fmtPct, fmtTime, fmtUsd, signClass } from "@/lib/api";
 
@@ -93,7 +94,7 @@ function OwnerView({ d }: { d: any }) {
         <Card title="Recent major news">
           <Table rows={d.major_news} empty="No high-impact news analysed yet." cols={[
             { h: "News", r: (n) => <a className="src" href={n.url} target="_blank" rel="noreferrer">{n.headline.slice(0, 80)}</a> },
-            { h: "Stock", r: (n) => n.ticker }, { h: "View", r: (n) => <Badge tone={n.decision === "BUY" ? "blue" : "slate"}>{n.decision}</Badge> },
+            { h: "Stock", r: (n) => n.ticker }, { h: "View", r: (n) => <Badge tone={n.decision === "BUY" ? "blue" : "slate"}>{L.decision(n.decision)}</Badge> },
           ]} />
         </Card>
       </div>

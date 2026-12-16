@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell } from "recharts";
 import { SETTINGS, labelFor, summarizeChange } from "@/lib/configText";
+import * as L from "@/lib/labels";
 import { Badge, Card, CategoryBar, CheckRow, ConnectionNote, DarkBars, Display, Dot, Empty, EquityChart, Kpi, Meter, PALETTE, Pebbles, Ring, SERIES, Shell, StackBar, StatusGate, Table, greeting, useApi } from "@/components/ui";
 import { demoDecisionDetail } from "@/lib/demo";
 import { TestCases } from "@/components/TestCases";
@@ -226,7 +227,7 @@ function Overview({ d, onDecision }: { d: any; onDecision: (id: number) => void 
         <Card title="Open positions" className="lg:col-span-2" right="click a row for the full thesis">
           <Table rows={d.positions} empty="No open positions. The agent only buys when news, score and every risk check agree." onRow={(p) => p.decision_id && onDecision(p.decision_id)} cols={[
             { h: "Ticker", r: (p) => <span className="font-semibold">{p.ticker}</span> },
-            { h: "Status", r: (p) => <Badge tone={p.status === "open" ? "green" : "amber"}>{p.status}</Badge> },
+            { h: "Status", r: (p) => <Badge tone={p.status === "open" ? "green" : "amber"}>{L.status(p.status)}</Badge> },
             { h: "Qty", r: (p) => fmtNum(p.qty), cls: "num text-right" },
             { h: "Entry", r: (p) => fmtUsd(p.entry_price), cls: "num text-right" },
             { h: "Last", r: (p) => fmtUsd(p.current_price), cls: "num text-right" },
@@ -256,7 +257,7 @@ function Trades({ d, onDecision }: { d: any; onDecision: (id: number) => void })
             { h: "Exit", r: (c) => `${fmtUsd(c.exit_price)} · ${fmtTime(c.exit_at)}`, cls: "num" },
             { h: "Qty", r: (c) => fmtNum(c.qty), cls: "num text-right" },
             { h: "P&L", r: (c) => <span className={signClass(c.realized_pnl)}>{fmtUsd(c.realized_pnl)} ({fmtPct(c.return_pct)})</span>, cls: "num text-right" },
-            { h: "Exit reason", r: (c) => <Badge>{c.exit_reason}</Badge> },
+            { h: "Why sold", r: (c) => <Badge>{L.exitReason(c.exit_reason)}</Badge> },
             { h: "Score", r: (c) => fmtNum(c.quality_score, 1), cls: "num text-right" },
             { h: "News", r: (c) => c.news_url ? <a className="src" href={c.news_url} target="_blank" rel="noreferrer">{c.news_headline?.slice(0, 70)}</a> : "—" },
           ]} />
@@ -264,15 +265,15 @@ function Trades({ d, onDecision }: { d: any; onDecision: (id: number) => void })
       <Card title={`Risk-engine rejections (${rejected.length})`}>
         <Table rows={rejected} empty="No trades rejected by the risk engine." onRow={(x) => onDecision(x.id)} cols={[
           { h: "Time", r: (x) => fmtTime(x.created_at) }, { h: "Ticker", r: (x) => x.ticker },
-          { h: "Rule", r: (x) => <Badge tone="red">{x.rejection_rule}</Badge> }, { h: "Detail", r: (x) => x.rejection_reason },
+          { h: "Failed check", r: (x) => <Badge tone="red">{L.rule(x.rejection_rule)}</Badge> }, { h: "Detail", r: (x) => x.rejection_reason },
           { h: "Score", r: (x) => fmtNum(x.quality_score, 1), cls: "num text-right" },
         ]} />
       </Card>
       <Card title="All decisions (latest 150)" right={<span className="text-[11px] text-ink-500">Click a row for thesis, AI analysis, score breakdown and every risk check</span>}>
         <Table rows={d.decisions} empty="No decisions yet." onRow={(x) => onDecision(x.id)} cols={[
           { h: "Time", r: (x) => fmtTime(x.created_at) }, { h: "Ticker", r: (x) => <span className="font-semibold">{x.ticker}</span> },
-          { h: "Decision", r: (x) => <Badge tone={x.decision === "BUY" ? "blue" : x.decision === "SELL" ? "amber" : "slate"}>{x.decision}</Badge> },
-          { h: "Purpose", r: (x) => x.purpose }, { h: "Status", r: (x) => <Badge tone={statusTone(x.status)}>{x.status}</Badge> },
+          { h: "Decision", r: (x) => <Badge tone={x.decision === "BUY" ? "blue" : x.decision === "SELL" ? "amber" : "slate"}>{L.decision(x.decision)}</Badge> },
+          { h: "Action", r: (x) => L.purpose(x.purpose) }, { h: "Status", r: (x) => <Badge tone={statusTone(x.status)}>{L.status(x.status)}</Badge> },
           { h: "Score", r: (x) => fmtNum(x.quality_score, 1), cls: "num text-right" },
           { h: "Reason / thesis", r: (x) => <span className="text-ink-600">{(x.rejection_reason || x.thesis || "").slice(0, 120)}</span> },
           { h: "Source", r: (x) => x.event ? <a className="src" href={x.event.url} target="_blank" rel="noreferrer">{x.event.source}</a> : "—" },
@@ -284,21 +285,22 @@ function Trades({ d, onDecision }: { d: any; onDecision: (id: number) => void })
 
 function News() {
   const { data, error, loading } = useApi<any[]>("/api/karthik/news?limit=250", "investment_head", 120_000);
+  const rows = (data || []).slice().sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")));
   return (
     <Card title="News intelligence feed" right={<span className="text-[11px] text-ink-500">Headlines, metadata and links only — original articles remain with the publisher</span>}>
       <StatusGate loading={loading} error={error}>
-        <Table rows={data || []} empty="No news ingested yet." cols={[
+        <Table rows={rows} empty="No news received yet." cols={[
           { h: "Published", r: (e) => fmtTime(e.published_at) },
-          { h: "Source", r: (e) => <span>{e.source}<div className="text-[10px] text-ink-400">{e.category}</div></span> },
+          { h: "Source", r: (e) => <span>{e.source}<div className="text-[10px] text-ink-400">{L.category(e.category)}</div></span> },
           { h: "Ticker", r: (e) => e.ticker || "—" },
           { h: "Headline", r: (e) => <a className="src" href={e.url} target="_blank" rel="noreferrer">{e.headline}</a> },
-          { h: "Status", r: (e) => <div className="space-x-1">
-              {e.is_stale && <Badge tone="amber">stale</Badge>}
-              {e.duplicate_status !== "original" && <Badge>{e.duplicate_status}</Badge>}
-              {e.verification_status === "corroborated" && <Badge tone="green">corroborated</Badge>}
-              <Badge tone={e.prefilter_status === "selected" ? "blue" : "slate"}>{e.prefilter_status}</Badge></div> },
-          { h: "Analysis", r: (e) => e.analysis ? <span><Badge tone={e.analysis.decision === "BUY" ? "blue" : "slate"}>{e.analysis.decision || e.analysis.status}</Badge>
-              <span className="ml-1 text-ink-600">{e.analysis.summary?.slice(0, 90)}</span></span> : <span className="text-ink-400">{e.prefilter_reason?.slice(0, 70)}</span> },
+          { h: "Status", r: (e) => <div className="flex flex-wrap gap-1">
+              {e.is_stale && <Badge tone="amber">Too old</Badge>}
+              {e.duplicate_status !== "original" && <Badge>{L.status(e.duplicate_status)}</Badge>}
+              {e.verification_status === "corroborated" && <Badge tone="green">{L.status("corroborated")}</Badge>}
+              <Badge tone={e.prefilter_status === "selected" ? "blue" : "slate"}>{L.status(e.prefilter_status)}</Badge></div> },
+          { h: "Outcome", r: (e) => e.analysis ? <span><Badge tone={e.analysis.decision === "BUY" ? "blue" : "slate"}>{e.analysis.decision ? L.decision(e.analysis.decision) : L.status(e.analysis.status)}</Badge>
+              <span className="ml-2 text-ink-600">{e.analysis.summary?.slice(0, 110)}</span></span> : <span className="text-ink-500">{L.reason(e.prefilter_reason)}</span> },
         ]} />
       </StatusGate>
     </Card>
@@ -306,11 +308,11 @@ function News() {
 }
 
 function Sources({ d }: { d: any }) {
-  const chart = d.sources.map((s: any) => ({ name: s.name.replace(" Investor Relations", " IR"), credibility: Math.round(s.credibility * 100), available: s.available }));
+  const chart = d.sources.map((s: any) => ({ name: s.name.replace(" Investor Relations", " IR").replace("Mergers & Acquisitions", "M&A"), credibility: Math.round(s.credibility * 100), available: s.available }));
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Source credibility (learned)">
+        <Card title="How much each source is trusted" right={<span className="text-[11px] text-ink-500">out of 100 · adjusts as trades complete</span>}>
           <ResponsiveContainer width="100%" height={Math.max(180, chart.length * 26)}>
             <BarChart data={chart} layout="vertical" margin={{ left: 40, right: 16 }}>
               <CartesianGrid stroke="rgba(28,27,25,0.06)" horizontal={false} />
@@ -321,27 +323,31 @@ function Sources({ d }: { d: any }) {
             </BarChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Per-dimension outcome record">
-          <Table rows={d.sources.filter((s: any) => s.performance.length)} empty="No completed trades have been evaluated yet; credibility stays at its base value until at least 3 samples exist." cols={[
+        <Card title="Track record by source">
+          <Table rows={d.sources.filter((s: any) => s.performance.length)} empty="No completed trades yet. Each source keeps its starting trust score until it has at least 3 completed trades." cols={[
             { h: "Source", r: (s) => s.name },
-            { h: "Dimensions (success rate, n, 90% CI)", r: (s) => <div className="space-y-0.5">{s.performance.map((p: any) =>
-              <div key={p.dimension} className="num text-[11px]">{p.dimension}: {(p.mean * 100).toFixed(0)}% · n={p.n} · [{(p.ci_low * 100).toFixed(0)}–{(p.ci_high * 100).toFixed(0)}%]</div>)}</div> },
+            { h: "Success rate (trades, likely range)", r: (s) => <div className="space-y-0.5">{s.performance.map((p: any) =>
+              <div key={p.dimension} className="num text-[11px]">{L.category(p.dimension)}: {(p.mean * 100).toFixed(0)}% of {p.n} trades · likely {(p.ci_low * 100).toFixed(0)}–{(p.ci_high * 100).toFixed(0)}%</div>)}</div> },
           ]} />
         </Card>
       </div>
       <Card title="Sources">
         <Table rows={d.sources} empty="No sources registered." cols={[
-          { h: "Source", r: (s) => <a className="src" href={s.url} target="_blank" rel="noreferrer">{s.name}</a> }, { h: "Category", r: (s) => s.category },
-          { h: "Base → current", r: (s) => `${s.base_credibility.toFixed(2)} → ${s.credibility.toFixed(3)} (v${s.version})`, cls: "num" },
-          { h: "Events", r: (s) => s.events, cls: "num text-right" },
-          { h: "Availability", r: (s) => s.available ? <Badge tone="green">available</Badge> : <Badge tone="red">unavailable</Badge> },
-          { h: "Last success", r: (s) => fmtTime(s.last_success_at) }, { h: "Last error", r: (s) => <span className="text-rose-700">{s.last_error?.slice(0, 80)}</span> },
+          { h: "Source", r: (s) => <a className="src" href={s.url} target="_blank" rel="noreferrer">{s.name}</a> }, { h: "Type", r: (s) => L.category(s.category) },
+          { h: "Trust", r: (s) => { const b = Math.round(s.base_credibility * 100), c = Math.round(s.credibility * 100);
+              return c === b ? `${c} / 100` : `${c} / 100 (started ${b})`; }, cls: "num" },
+          { h: "Stories", r: (s) => s.events, cls: "num text-right" },
+          { h: "Status", r: (s) => { const failing = s.last_error && (!s.last_success_at || (s.last_error_at && s.last_error_at > s.last_success_at));
+              return !s.available ? <Badge tone="red">Unavailable</Badge> : failing ? <Badge tone="amber">Failing</Badge> : <Badge tone="green">Working</Badge>; } },
+          { h: "Last fetched", r: (s) => fmtTime(s.last_success_at) },
+          { h: "Latest problem", r: (s) => { const failing = s.last_error && (!s.last_success_at || (s.last_error_at && s.last_error_at > s.last_success_at));
+              return failing ? <span className="text-rose-700">{L.reason(s.last_error).slice(0, 110)}</span> : <span className="text-ink-400">—</span>; } },
         ]} />
       </Card>
       <Card title="Learning history">
         <Table rows={d.learning} empty="No learning updates yet. Each completed trade produces one entry." cols={[
           { h: "Time", r: (l) => fmtTime(l.at) }, { h: "Source", r: (l) => l.source },
-          { h: "Score", r: (l) => `${l.old.toFixed(3)} → ${l.new.toFixed(3)}`, cls: "num" }, { h: "Period", r: (l) => l.period },
+          { h: "Trust", r: (l) => `${Math.round(l.old * 100)} → ${Math.round(l.new * 100)}`, cls: "num" }, { h: "Period", r: (l) => l.period },
           { h: "Reason", r: (l) => <span className="text-ink-600">{l.reason}</span> },
         ]} />
       </Card>
@@ -394,10 +400,10 @@ function Config({ d }: { d: any }) {
       <Card title="Incoming instruction emails">
         <Table rows={d.incoming_emails} empty="No emails received yet." cols={[
           { h: "Received", r: (e) => fmtTime(e.at) }, { h: "From", r: (e) => e.from }, { h: "Subject", r: (e) => e.subject },
-          { h: "Sender", r: (e) => e.authorised === null ? "—" : e.authorised ? <Badge tone="green">authenticated</Badge> : <Badge tone="red">rejected</Badge> },
-          { h: "Class", r: (e) => e.classification || "—" },
-          { h: "Outcome", r: (e) => <Badge tone={e.outcome === "applied" ? "green" : e.outcome === "rejected" ? "red" : "slate"}>{e.outcome}</Badge> },
-          { h: "Validation", r: (e) => <span className="text-[11px] text-ink-600">{(e.validation?.results || []).map((r: any) => `${labelFor(r.key)}: ${r.ok ? "accepted" : r.reason}`).join("; ")}</span> },
+          { h: "Sender", r: (e) => e.authorised === null ? "—" : e.authorised ? <Badge tone="green">Authorised sender</Badge> : <Badge tone="red">Not authorised</Badge> },
+          { h: "Type", r: (e) => L.status(e.classification) },
+          { h: "Outcome", r: (e) => <Badge tone={e.outcome === "applied" ? "green" : e.outcome === "rejected" ? "red" : "slate"}>{L.status(e.outcome)}</Badge> },
+          { h: "Checks", r: (e) => <span className="text-[11px] text-ink-600">{(e.validation?.results || []).map((r: any) => `${labelFor(r.key)}: ${r.ok ? "accepted" : r.reason}`).join("; ")}</span> },
           { h: "Version", r: (e) => e.config_version ? `v${e.config_version}` : "—" },
         ]} />
       </Card>
@@ -411,45 +417,71 @@ function Ops({ d }: { d: any }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Kpi label="Scheduler" value={h.scheduler.stale ? "Stale" : "Running"} tone={h.scheduler.stale ? "text-rose-700" : "text-emerald-700"} sub={h.scheduler.last_tick ? fmtTime(h.scheduler.last_tick.at) : "never ran"} />
-        <Kpi label="Alpaca paper" value={h.alpaca.ok ? "Connected" : "Down"} tone={h.alpaca.ok ? "text-emerald-700" : "text-rose-700"} sub={h.alpaca.error?.slice(0, 60)} />
-        <Kpi label="News sources" value={`${h.news_sources.available}/${h.news_sources.total}`} sub="available" />
-        <Kpi label="Gemini" value={h.gemini.last_issue ? "Issue" : "OK"} sub={h.gemini.last_issue?.slice(0, 60)} />
-        <Kpi label="Last report" value={h.email.last_report_status || "none"} sub={fmtTime(h.email.last_report_at)} />
-        <Kpi label="Actual cost" value={fmtUsd(d.costs.actual_total_usd)} sub="free tiers only" />
+        <Kpi label="Alpaca paper" value={h.alpaca.ok ? "Connected" : "Down"} tone={h.alpaca.ok ? "text-emerald-700" : "text-rose-700"} sub={L.reason(h.alpaca.error).slice(0, 60)} />
+        <Kpi label="News sources" value={`${h.news_sources.available}/${h.news_sources.total}`} sub="working" />
+        <Kpi label="Gemini" value={h.gemini.last_issue ? "Issue" : "OK"} sub={L.reason(h.gemini.last_issue).slice(0, 60)} />
+        <Kpi label="Last report" value={h.email.last_report_status === "sent" ? "Delivered" : h.email.last_report_status ? L.status(h.email.last_report_status) : "None yet"} sub={fmtTime(h.email.last_report_at)} />
+        <Kpi label="Cost so far" value={fmtUsd(d.costs.actual_total_usd)} sub="free tiers only" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Operating usage and cost">
-          <Table rows={d.costs.rows.slice(-60).reverse()} empty="No usage recorded yet." cols={[
-            { h: "Day", r: (c) => c.day }, { h: "Service", r: (c) => c.service }, { h: "Metric", r: (c) => c.metric },
-            { h: "Qty", r: (c) => fmtNum(c.quantity, 0), cls: "num text-right" },
-            { h: "Free limit", r: (c) => c.free_tier_limit ?? "—", cls: "num text-right" },
-            { h: "Actual $", r: (c) => fmtUsd(c.actual_usd), cls: "num text-right" },
+        <Card title="Free-tier usage" right={<span className="text-[11px] text-ink-500">all services free · real cost {fmtUsd(d.costs.actual_total_usd)}</span>}>
+          <Table rows={usageRows(d.costs.rows)} empty="No usage recorded yet." cols={[
+            { h: "Service", r: (u) => u.service }, { h: "Today (UTC)", r: (u) => u.today }, { h: "Yesterday", r: (u) => u.yesterday },
+            { h: "Free daily limit", r: (u) => u.limit, cls: "num text-right" },
           ]} />
         </Card>
-        <Card title="Email deliveries" right="sent only with a provider message id">
+        <Card title="Emails sent" right={<span className="text-[11px] text-ink-500">marked sent only when Gmail confirms</span>}>
           <Table rows={d.email_reports} empty="No emails sent yet." cols={[
-            { h: "Time", r: (r) => fmtTime(r.at) }, { h: "Kind", r: (r) => r.kind }, { h: "Subject", r: (r) => r.subject },
-            { h: "Status", r: (r) => <Badge tone={r.status === "sent" ? "green" : "red"}>{r.status}</Badge> },
-            { h: "Message id / error", r: (r) => <span className="text-[11px]">{r.resend_id || r.error?.slice(0, 80)}</span> },
+            { h: "Time", r: (r) => fmtTime(r.at) }, { h: "Type", r: (r) => L.emailKind(r.kind) }, { h: "Subject", r: (r) => r.subject },
+            { h: "Status", r: (r) => <Badge tone={r.status === "sent" ? "green" : "red"}>{r.status === "sent" ? "Delivered" : L.status(r.status)}</Badge> },
+            { h: "Problem", r: (r) => r.status === "sent" ? <span className="text-ink-400">—</span> : <span className="text-[11px] text-rose-700">{L.reason(r.error).slice(0, 100)}</span> },
           ]} />
         </Card>
       </div>
-      <Card title="Audit trail — system events">
-        <Table rows={h.events} empty="No events." cols={[
-          { h: "Time", r: (e) => fmtTime(e.at) },
-          { h: "Severity", r: (e) => <Badge tone={e.severity === "info" ? "slate" : e.severity === "warning" ? "amber" : "red"}>{e.severity}</Badge> },
-          { h: "Component", r: (e) => e.component }, { h: "Message", r: (e) => e.message },
+      <Card title="Scheduled jobs" right={<span className="text-[11px] text-ink-500">the agent itself checks every minute</span>}>
+        <Table rows={jobRows(h.runs)} empty="No scheduled jobs have run yet." cols={[
+          { h: "Job", r: (j) => L.job(j.job) }, { h: "Last run", r: (j) => fmtTime(j.at) },
+          { h: "Status", r: (j) => <Badge tone={j.status === "ok" ? "green" : j.status === "running" ? "blue" : "red"}>{L.status(j.status)}</Badge> },
+          { h: "Recent runs", r: (j) => `${j.count}${j.failed ? ` · ${j.failed} failed` : " · all OK"}`, cls: "num" },
+          { h: "Latest problem", r: (j) => j.error ? <span className="text-rose-700">{L.reason(j.error).slice(0, 100)}</span> : <span className="text-ink-400">—</span> },
         ]} />
       </Card>
-      <Card title="Scheduled job runs">
-        <Table rows={h.runs} empty="No job runs yet." cols={[
-          { h: "Time", r: (r) => fmtTime(r.at) }, { h: "Job", r: (r) => r.job }, { h: "Slot", r: (r) => r.slot },
-          { h: "Status", r: (r) => <Badge tone={r.status === "ok" ? "green" : r.status === "running" ? "blue" : "red"}>{r.status}</Badge> },
-          { h: "Error", r: (r) => r.error },
+      <Card title="Problems and notices" right={<span className="text-[11px] text-ink-500">latest 40 · every warning is recorded</span>}>
+        <Table rows={h.events} empty="No problems recorded." cols={[
+          { h: "Time", r: (e) => fmtTime(e.at) },
+          { h: "Level", r: (e) => <Badge tone={e.severity === "info" ? "slate" : e.severity === "warning" ? "amber" : "red"}>{L.severity(e.severity)}</Badge> },
+          { h: "Area", r: (e) => L.component(e.component) }, { h: "What happened", r: (e) => L.reason(e.message) },
         ]} />
       </Card>
     </div>
   );
+}
+
+function usageRows(rows: any[]) {
+  const days = Array.from(new Set(rows.map((r) => r.day))).sort().reverse();
+  const [today, yesterday] = days;
+  const by = new Map<string, any>();
+  for (const r of rows) {
+    if (r.day !== today && r.day !== yesterday) continue;
+    const k = r.service;
+    const e = by.get(k) || { service: L.service(k), today: [] as string[], yesterday: [] as string[], limit: "—" };
+    const txt = L.qty(r.quantity, r.metric, fmtNum(r.quantity, 0));
+    (r.day === today ? e.today : e.yesterday).push(txt);
+    if (r.free_tier_limit) e.limit = L.qty(r.free_tier_limit, r.metric, String(r.free_tier_limit));
+    by.set(k, e);
+  }
+  return Array.from(by.values()).map((e) => ({ ...e, today: e.today.join(" · ") || "—", yesterday: e.yesterday.join(" · ") || "—" }))
+    .sort((a, b) => a.service.localeCompare(b.service));
+}
+
+function jobRows(runs: any[]) {
+  const by = new Map<string, any>();
+  for (const r of runs) {
+    const e = by.get(r.job);
+    if (!e) by.set(r.job, { job: r.job, at: r.at, status: r.status, error: r.status === "ok" ? null : r.error, count: 1, failed: r.status === "failed" ? 1 : 0 });
+    else { e.count += 1; if (r.status === "failed") e.failed += 1; }
+  }
+  return Array.from(by.values());
 }
 
 function DecisionDrawer({ d, onClose }: { d: any; onClose: () => void }) {
@@ -492,7 +524,7 @@ function DecisionDrawer({ d, onClose }: { d: any; onClose: () => void }) {
         {d.risk_checks && (
           <Section t="Independent risk checks">
             <Table rows={d.risk_checks} empty="" cols={[
-              { h: "", r: (c) => c.passed ? "✓" : "✗", cls: "w-6" }, { h: "Rule", r: (c) => <span className={c.passed ? "" : "font-semibold text-rose-700"}>{c.rule}{c.mandatory ? " *" : ""}</span> },
+              { h: "", r: (c) => c.passed ? "✓" : "✗", cls: "w-6" }, { h: "Rule", r: (c) => <span className={c.passed ? "" : "font-semibold text-rose-700"}>{L.rule(c.rule)}{c.mandatory ? " *" : ""}</span> },
               { h: "Detail", r: (c) => c.detail },
             ]} />
             <div className="mt-1 text-[10px] text-ink-400">* mandatory assignment constraint</div>
@@ -516,9 +548,9 @@ function DecisionDrawer({ d, onClose }: { d: any; onClose: () => void }) {
         {d.orders?.length > 0 && (
           <Section t="Broker orders (Alpaca paper)">
             <Table rows={d.orders} empty="" cols={[
-              { h: "Side", r: (o) => o.side }, { h: "Status", r: (o) => <Badge tone={statusTone(o.status)}>{o.status}</Badge> },
+              { h: "Side", r: (o) => L.decision(String(o.side).toUpperCase()) }, { h: "Status", r: (o) => <Badge tone={statusTone(o.status)}>{L.status(o.status)}</Badge> },
               { h: "Filled", r: (o) => `${fmtNum(o.filled_qty)} / ${fmtNum(o.qty)} @ ${fmtUsd(o.filled_avg_price)}`, cls: "num" },
-              { h: "Client order id", r: (o) => <code className="text-[10px]">{o.client_order_id}</code> }, { h: "Filled at", r: (o) => fmtTime(o.filled_at) },
+              { h: "Order reference", r: (o) => <code className="text-[10px]">{o.client_order_id}</code> }, { h: "Filled at", r: (o) => fmtTime(o.filled_at) },
             ]} />
           </Section>
         )}
