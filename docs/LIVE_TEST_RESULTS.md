@@ -4,10 +4,10 @@ Run on **16 Dec 2026, 16:10–16:25 IST**, against the live system: Alpaca Paper
 The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and no setting was changed by the tests.
 
 **Summary:**
-- **45 passed.**
+- **46 passed.**
 - **2 fixed during the run** (SRC-06, LOAD-03).
-- **8 waiting:**
-  - 5 need emails sent from squad_1 or another address (MAIL-03 to MAIL-07);
+- **7 waiting:**
+  - 4 need emails sent from squad_1 or another address (MAIL-04 to MAIL-07);
   - 1 is BLS's first keyed fetch, about 17:00 IST (SRC-03);
   - 2 are tonight's report: RPT-01 to RPT-03, E2E-07 and MAIL-08 all come from the same 19:00 IST report.
 - **2 not applicable today** (E2E-05, E2E-06: nothing qualified, so there is nothing to buy or exit).
@@ -73,7 +73,7 @@ The plan is in [LIVE_TEST_PLAN.md](LIVE_TEST_PLAN.md). No order was placed and n
 |---|---|---|
 | MAIL-01 | PASS | Relay checking in (last 16:14 IST) |
 | MAIL-02 | PASS | "[TEST] Anchorline live test…" queued 16:10, sent 16:14 IST with Gmail id `1a27e73c66350af4` |
-| MAIL-03 | WAITING ON YOU | Relay confirmed the BCC was attached. Please confirm the copy reached your inbox |
+| MAIL-03 | PASS | Relay confirmed the BCC; the owner confirmed the copy arrived in their inbox at 16:14 IST ("to squad_1, bcc: me") |
 | MAIL-04 | WAITING | Needs squad_1 to ask a question |
 | MAIL-05 | WAITING | Needs squad_1 to send "Raise the max per stock to 12%" |
 | MAIL-06 | WAITING | Needs squad_1 to send "Thanks" |
