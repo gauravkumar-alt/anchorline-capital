@@ -109,9 +109,17 @@ def completed_list(db: Session) -> List[Dict[str, Any]]:
     return out
 
 
+def _active_sources(db: Session) -> List[NewsSource]:
+    from .config_store import current_config
+    from .news.ingest import active_source_keys
+    keys = active_source_keys(current_config(db)[1])
+    return [s for s in db.execute(select(NewsSource).order_by(NewsSource.category, NewsSource.name)).scalars()
+            if s.key in keys]
+
+
 def sources_list(db: Session) -> List[Dict[str, Any]]:
     out = []
-    for s in db.execute(select(NewsSource).order_by(NewsSource.category, NewsSource.name)).scalars():
+    for s in _active_sources(db):
         perf = db.execute(select(SourcePerformance).where(SourcePerformance.source_id == s.id)).scalars().all()
         events = db.execute(select(func.count(NewsEvent.id)).where(NewsEvent.source_id == s.id)).scalar_one()
         out.append({"id": s.id, "key": s.key, "name": s.name, "category": s.category, "url": s.url,
@@ -134,7 +142,7 @@ def costs_summary(db: Session) -> Dict[str, Any]:
 
 def health(db: Session, live_error: Optional[str]) -> Dict[str, Any]:
     last_tick = get_state(db, "last_tick")
-    srcs = db.execute(select(NewsSource)).scalars().all()
+    srcs = _active_sources(db)
     last_report = db.execute(select(EmailReport).where(EmailReport.kind == "daily_report").order_by(EmailReport.created_at.desc()).limit(1)).scalar_one_or_none()
     gem_err = db.execute(select(SystemEvent).where(SystemEvent.component == "gemini").order_by(SystemEvent.created_at.desc()).limit(1)).scalar_one_or_none()
     recent = db.execute(select(SystemEvent).order_by(SystemEvent.created_at.desc()).limit(40)).scalars().all()

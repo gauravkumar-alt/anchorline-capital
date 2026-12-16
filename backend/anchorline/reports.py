@@ -57,7 +57,8 @@ def collect(db: Session, st: Optional[AccountState], since: datetime, cfg: Dict[
     open_pos = db.execute(select(Position).where(Position.status.in_(("open", "closing", "opening")))).scalars().all()
     completed = db.execute(select(CompletedTrade).order_by(CompletedTrade.exit_at.desc())).scalars().all()
     learning = db.execute(select(LearningLog).where(LearningLog.created_at >= since)).scalars().all()
-    sources = db.execute(select(NewsSource)).scalars().all()
+    from .views import _active_sources
+    sources = _active_sources(db)
     cfg_changes = db.execute(select(ConfigurationHistory).where(ConfigurationHistory.created_at >= since)).scalars().all()
     warnings = db.execute(select(SystemEvent).where(SystemEvent.created_at >= since,
                                                     SystemEvent.severity.in_(("warning", "error", "critical")))

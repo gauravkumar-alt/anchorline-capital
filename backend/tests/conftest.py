@@ -65,6 +65,12 @@ def db(settings):
     Base.metadata.create_all(eng)
     s = dbmod.SessionLocal()
     cs.ensure_initial_config(s)
+    # Tests exercise trading logic with a fixed, explicit source set (independent of the live 7-source default):
+    # company IR for NVDA/AAPL/MSFT and both CNBC feeds, plus the defaults.
+    from anchorline.models import Configuration
+    row = s.query(Configuration).one()
+    row.values = {**row.values, "ir_feeds": dict(cs.DEFAULT_IR_FEEDS), "supplementary_feeds": list(cs.DEFAULT_SUPPLEMENTARY_FEEDS),
+                  "press_release_feeds": list(cs.DEFAULT_PRESS_RELEASE_FEEDS), "disabled_sources": []}
     mc.store_calendar(s, calendar_rows())
     s.commit()
     yield s

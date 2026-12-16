@@ -302,3 +302,23 @@ def test_business_wire_keeps_english_original_only():
     assert [i.headline for i in items] == ["Acme Robotics Wins Contract"]  # translation dropped: not a second source
     assert items[0].url == "http://www.businesswire.com/news/home/20261214000001/en/Acme-Robotics"  # tracking removed
     assert items[0].published_at == datetime(2026, 12, 16, 6, 10, tzinfo=UTC)  # "UT" read as UTC
+
+
+def test_owner_source_limit_reads_only_the_chosen_seven(db, settings):
+    from anchorline.news.ingest import active_source_keys
+    from anchorline.views import sources_list
+    assert active_source_keys(cs.DEFAULTS) == {"sec_edgar", "federal_reserve", "bls", "pr_businesswire",
+                                               "pr_prn_earnings", "pr_prn_mergers", "cnbc_earnings"}
+    # apply the default source set as a new config version, as done live on 16 Dec
+    _, cur = cs.current_config(db)
+    keys = ("ir_feeds", "supplementary_feeds", "press_release_feeds", "disabled_sources")
+    proposed = {**cur, **{k: cs.DEFAULTS[k] for k in keys}}
+    cs.apply_config(db, proposed, [cs.ChangeResult(k, cs.DEFAULTS[k], True, "owner", cs.DEFAULTS[k], cur.get(k)) for k in keys],
+                    "owner via chat", "limit to 7 sources")
+    db.commit()
+    _, cfg = cs.current_config(db)
+    called = []
+    fetch = {k: (lambda k=k: called.append(k) or []) for k in ("fred", "ir:NVDA", "cnbc_business", "sec_edgar", "pr_businesswire")}
+    run_ingestion(db, cfg, None, settings, NOW, fetchers=fetch, force=True)
+    assert set(called) == {"sec_edgar", "pr_businesswire"}  # dropped sources are never fetched
+    assert {s["key"] for s in sources_list(db)} == active_source_keys(cfg)  # dashboards list only the 7

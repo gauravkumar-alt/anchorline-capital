@@ -64,9 +64,20 @@ def jaccard(a: set, b: set) -> float:
     return len(a & b) / len(a | b) if a and b else 0.0
 
 
+def active_source_keys(cfg: Dict[str, Any]) -> set:
+    """Keys of the sources the agent currently reads (the dashboards and reports list only these)."""
+    off = set(cfg.get("disabled_sources") or [])
+    keys = {k for k in BASE_CREDIBILITY if k not in off}
+    keys |= {f"ir:{t}" for t in (cfg.get("ir_feeds") or {})}
+    keys |= {f["key"] for f in (cfg.get("supplementary_feeds") or [])}
+    keys |= {f["key"] for f in (cfg.get("press_release_feeds") or [])}
+    return keys
+
+
 def ensure_sources(db: Session, cfg: Dict[str, Any]) -> Dict[str, NewsSource]:
     existing = {s.key: s for s in db.execute(select(NewsSource)).scalars()}
-    want: Dict[str, Tuple[str, str, float, str]] = dict(BASE_CREDIBILITY)
+    off = set(cfg.get("disabled_sources") or [])
+    want: Dict[str, Tuple[str, str, float, str]] = {k: v for k, v in BASE_CREDIBILITY.items() if k not in off}
     for t, url in (cfg.get("ir_feeds") or {}).items():
         want[f"ir:{t}"] = (f"{t} Investor Relations", "company_ir", IR_BASE_CREDIBILITY, url)
     for f in cfg.get("supplementary_feeds") or []:
@@ -181,6 +192,8 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
         for f in cfg.get("press_release_feeds") or []:
             fetchers[f["key"]] = (lambda f=f: S.fetch_rss(http, f["url"], source_key=f["key"], source_name=f["name"],
                                                           category="press_release", classification="company_release"))
+        for k in cfg.get("disabled_sources") or []:
+            fetchers.pop(k, None)
         if ua:
             try:
                 cik_map = S.sec_cik_map(http, ua)

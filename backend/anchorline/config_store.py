@@ -90,9 +90,13 @@ DEFAULTS: Dict[str, Any] = {
     "restricted_tickers": [],
     "watchlist": DEFAULT_WATCHLIST,
     "sectors": DEFAULT_SECTORS,
-    "ir_feeds": DEFAULT_IR_FEEDS,
-    "supplementary_feeds": DEFAULT_SUPPLEMENTARY_FEEDS,
-    "press_release_feeds": DEFAULT_PRESS_RELEASE_FEEDS,
+    "ir_feeds": {},  # owner, 16 Dec: limited to 7 sources; DEFAULT_IR_FEEDS can be re-added by email (ir_feeds)
+    # Owner, 16 Dec: the agent reads 7 sources: SEC EDGAR, Federal Reserve, BLS, Business Wire,
+    # PR Newswire Earnings, PR Newswire M&A, CNBC Earnings.
+    "supplementary_feeds": [f for f in DEFAULT_SUPPLEMENTARY_FEEDS if f["key"] == "cnbc_earnings"],
+    "press_release_feeds": [f for f in DEFAULT_PRESS_RELEASE_FEEDS
+                            if f["key"] in ("pr_businesswire", "pr_prn_earnings", "pr_prn_mergers")],
+    "disabled_sources": ["fred"],  # built-in source keys switched off
     "score_weights": DEFAULT_SCORE_WEIGHTS,
     "enable_macro_trading": False,
     "gemini_daily_call_budget": 18,
@@ -110,7 +114,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 @dataclass
 class Spec:
-    type: str  # int|float|bool|str|tickers|email|dict|weights|enum|feeds
+    type: str  # int|float|bool|str|tickers|email|dict|weights|enum|feeds|list
     lo: Optional[float] = None
     hi: Optional[float] = None
     choices: Optional[Tuple[str, ...]] = None
@@ -145,6 +149,7 @@ SPEC: Dict[str, Spec] = {
     "ir_feeds": Spec("dict"),
     "supplementary_feeds": Spec("feeds", email_changeable=False),
     "press_release_feeds": Spec("feeds", email_changeable=False),
+    "disabled_sources": Spec("list", email_changeable=False),
     "score_weights": Spec("weights"),
     "enable_macro_trading": Spec("bool"),
     "gemini_daily_call_budget": Spec("int", 0, 1000),
