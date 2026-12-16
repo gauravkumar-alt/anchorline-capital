@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Optional
+from typing import List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,11 +12,23 @@ from .models import EmailReport, SystemEvent, utcnow
 from .ops import add_usage, record_event, scrub
 
 
+def squad_bcc(db: Session, to: str) -> List[str]:
+    """The owner's blind copy applies to every email sent to the authorised sender (squad_1)."""
+    from .config_store import current_config
+    from .settings import AUTHORISED_INSTRUCTION_SENDER
+    if (to or "").lower() != AUTHORISED_INSTRUCTION_SENDER:
+        return []
+    return [a for a in (current_config(db)[1].get("squad_email_bcc") or []) if isinstance(a, str) and "@" in a]
+
+
 def send_email(db: Session, resend, kind: str, to: str, subject: str, html: str, text: str,
-               report_date: Optional[date] = None, idempotency_key: Optional[str] = None) -> EmailReport:
+               report_date: Optional[date] = None, idempotency_key: Optional[str] = None,
+               thread_gmail_id: Optional[str] = None) -> EmailReport:
     provider = getattr(resend, "provider", "resend")
+    bcc = squad_bcc(db, to) if provider == "gmail" else []  # BCC is sent by the Gmail relay only
     row = EmailReport(kind=kind, report_date=report_date, recipient=to, subject=subject, body_html=html,
-                      body_text=text, status="pending", provider=provider)
+                      body_text=text, status="pending", provider=provider, bcc=bcc or None,
+                      thread_gmail_id=thread_gmail_id if provider == "gmail" else None)
     db.add(row)
     db.flush()
     try:

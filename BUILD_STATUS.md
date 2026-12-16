@@ -48,11 +48,13 @@ _Last updated: 15 Dec 2026, IST (before the 15 Dec US session)._
 - **Inbound authentication** relies on Gmail's DMARC/DKIM results for the school domain. This is unverified until a real email is sent.
 - **IR feeds**: only AAPL, NVDA and MSFT feeds are verified to work. Amazon, Meta, Netflix and Broadcom feeds failed (404/403) and were not added. More can be added by email instruction (`ir_feeds`).
 - **News sources** chosen by the owner (16 Dec, config v4): see compliance row 4.
+- **Email questions (16 Dec):** squad_1 can ask questions by email; Gemini answers in the same Gmail thread using only facts from the database (trades, decisions, positions, account snapshot, settings), and says when the records do not show the answer. Nothing is traded or changed by a question. Setting-change replies are also threaded now.
+- **Owner BCC (16 Dec):** every email to squad_1 is blind-copied to the owner (`squad_email_bcc`, stored in the database, not in code). A BCC is recorded as delivered only when the relay confirms it (`bcc_confirmed`). Requires relay script version 2 (`gmail-relay/Code.gs`).
 - **20-trade target** is unlikely in 4 remaining sessions under conservative gates and quota. It is tracked honestly.
 - FastAPI `on_event` deprecation warning (harmless).
 
 ## Test results
-`backend/tests`: 100 passed (news 14, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
+`backend/tests`: 105 passed (news 14, AI 10, trading 29, learning 5, email 19, Gmail relay 11, dashboards and access 5, recovery/scheduling/reporting 7). Full list: `docs/ACCEPTANCE_TESTS.md`.
 
 ## Deployment status (verified live 15–16 Dec)
 | Part | Status |

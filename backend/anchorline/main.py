@@ -193,7 +193,8 @@ def mail_outbox(x_relay_secret: Optional[str] = Header(None), limit: int = 10, d
     out = []
     for r in rows:
         r.status, r.claimed_at = "sending", utcnow()
-        out.append({"id": r.id, "to": r.recipient, "subject": r.subject, "html": r.body_html or "", "text": r.body_text or ""})
+        out.append({"id": r.id, "to": r.recipient, "subject": r.subject, "html": r.body_html or "", "text": r.body_text or "",
+                    "bcc": r.bcc or [], "thread_id": r.thread_gmail_id})
     _relay_seen(db, "outbox")
     db.commit()
     return {"messages": out, "authorised_sender": AUTHORISED_INSTRUCTION_SENDER,
@@ -205,6 +206,7 @@ class MailResult(BaseModel):
     ok: bool
     gmail_message_id: Optional[str] = None
     error: Optional[str] = None
+    bcc_sent: Optional[bool] = None  # the relay included the BCC (older relay versions do not report it)
 
 
 @app.post("/internal/mail/result")
@@ -216,6 +218,11 @@ def mail_result(res: MailResult, x_relay_secret: Optional[str] = Header(None), d
         return {"ok": False, "reason": "not awaiting a result"}
     if res.ok and res.gmail_message_id:
         r.status, r.resend_id, r.delivered_at, r.error = "sent", res.gmail_message_id[:128], utcnow(), None
+        if r.bcc:
+            r.bcc_confirmed = bool(res.bcc_sent)  # never claim the owner got a copy unless the relay says so
+            if not res.bcc_sent:
+                record_event(db, "warning", "email", f"{r.kind} email sent, but the relay did not confirm the BCC "
+                             "(update the Apps Script relay to the latest version)")
         add_usage(db, "gmail", "emails_sent", 1)
     else:
         r.status, r.error = "failed", (res.error or "relay reported failure without a Gmail message id")[:1000]

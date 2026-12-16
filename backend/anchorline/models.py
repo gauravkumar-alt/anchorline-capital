@@ -341,6 +341,9 @@ class EmailReport(Base):
     claimed_at = TS()  # when the Gmail relay picked it up
     delivered_at = TS()  # when the provider confirmed sending
     error = Column(Text)
+    bcc = Column(JSONType)  # blind-copy addresses (owner's copy of emails to squad_1)
+    bcc_confirmed = Column(Boolean)  # the relay confirmed the BCC went out with the message
+    thread_gmail_id = Column(String(128))  # reply inside the thread of this Gmail message
     created_at = TS(default=_now, nullable=False)
 
 
@@ -357,7 +360,7 @@ class IncomingEmail(Base):
     received_at = TS(default=_now, nullable=False)
     authentication = Column(JSONType)
     sender_authorised = Column(Boolean)
-    classification = Column(String(32))  # instruction|not_an_instruction|unauthorised|duplicate
+    classification = Column(String(32))  # instruction|question|not_an_instruction|unauthorised|duplicate
     interpretation = Column(JSONType)
     validation = Column(JSONType)
     outcome = Column(String(32))  # applied|rejected|ignored|clarification_requested|error

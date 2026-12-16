@@ -146,3 +146,75 @@ def test_daily_report_queued_once_and_requeued_after_relay_failure(api, db, alpa
     assert pipeline.tick(db, deps, now=clock() + timedelta(minutes=2))["report"]["status"] == "queued"
     statuses = sorted(r.status for r in db.execute(select(EmailReport).where(EmailReport.kind == "daily_report")).scalars())
     assert statuses == ["failed", "queued"]
+
+
+# ---------------------------------------------------------------- questions answered in-thread, owner BCC
+OWNER = "owner@example.com"
+
+
+def _set_bcc(db, addrs):
+    from anchorline import config_store as cs
+    _, cfg = cs.current_config(db)
+    cs.apply_config(db, {**cfg, "squad_email_bcc": addrs}, [], "test", "owner BCC"); db.commit()
+
+
+def test_question_answered_from_records_in_thread_with_owner_bcc(api, db, gemini, gem_script, clock):
+    _set_bcc(db, [OWNER])
+    api.post("/internal/mail/inbound", headers=H, json={"messages": [
+        {"id": "q1", "raw": raw(subject="How are we doing?", body="Did we trade anything today?")}]})
+    row = db.execute(select(IncomingEmail)).scalar_one()
+    gem_script.responses = [
+        {"is_configuration_instruction": False, "is_question": True, "reasoning": "asks about trades",
+         "changes": [], "ambiguities": [], "effective": "immediately"},
+        {"answer": "No trade was executed in the last 36 hours.", "answerable": True}]
+    process_email(db, row, GmailRelayMailer(), gemini, clock()); db.commit()
+    assert row.classification == "question" and row.outcome == "answered"
+    rep = db.get(EmailReport, row.reply_email_id)
+    assert rep.kind == "question_reply" and rep.thread_gmail_id == "q1" and rep.bcc == [OWNER]
+    assert "No trade was executed" in rep.body_text and "no setting was changed" in rep.body_text
+    # the answer prompt carried only records: facts block present, and no setting changed
+    assert "FACTS (from Anchorline" in str(gem_script.requests[-1]) and '"trades": []' in str(gem_script.requests[-1])
+    out = api.get("/internal/mail/outbox", headers=H).json()["messages"]
+    assert out[0]["thread_id"] == "q1" and out[0]["bcc"] == [OWNER]
+    api.post("/internal/mail/result", headers=H, json={"id": rep.id, "ok": True, "gmail_message_id": "g1", "bcc_sent": True})
+    db.refresh(rep)
+    assert rep.status == "sent" and rep.bcc_confirmed is True
+
+
+def test_bcc_not_claimed_when_old_relay_does_not_confirm_it(api, db, clock):
+    _set_bcc(db, [OWNER])
+    rep = send_email(db, GmailRelayMailer(), "daily_report", "squad_1@pg27.mesaschool.co", "Report", "h", "t"); db.commit()
+    assert rep.bcc == [OWNER] and rep.thread_gmail_id is None  # a report is a new email, not a reply
+    api.get("/internal/mail/outbox", headers=H)
+    api.post("/internal/mail/result", headers=H, json={"id": rep.id, "ok": True, "gmail_message_id": "g2"})
+    db.refresh(rep)
+    assert rep.status == "sent" and rep.bcc_confirmed is False
+
+
+def test_owner_bcc_only_on_emails_to_squad_1(db, settings):
+    settings.mail_relay_secret = SECRET
+    _set_bcc(db, [OWNER])
+    rep = send_email(db, GmailRelayMailer(), "alert", "someone.else@example.com", "s", "h", "t")
+    assert not rep.bcc
+
+
+def test_unanswerable_question_says_so(api, db, gemini, gem_script, clock):
+    api.post("/internal/mail/inbound", headers=H, json={"messages": [
+        {"id": "q2", "raw": raw(subject="Question", body="What will NVDA close at on Friday?")}]})
+    row = db.execute(select(IncomingEmail)).scalar_one()
+    gem_script.responses = [
+        {"is_configuration_instruction": False, "is_question": True, "reasoning": "r", "changes": [], "ambiguities": [],
+         "effective": "immediately"},
+        {"answer": "The records do not show future prices, so I cannot answer that.", "answerable": False}]
+    process_email(db, row, GmailRelayMailer(), gemini, clock())
+    assert row.outcome == "answered_partially"
+    assert db.get(EmailReport, row.reply_email_id).thread_gmail_id == "q2"
+
+
+def test_chit_chat_still_ignored(api, db, gemini, gem_script, clock):
+    api.post("/internal/mail/inbound", headers=H, json={"messages": [{"id": "c1", "raw": raw(subject="Thanks", body="Thanks!")}]})
+    row = db.execute(select(IncomingEmail)).scalar_one()
+    gem_script.responses = [{"is_configuration_instruction": False, "is_question": False, "reasoning": "thanks",
+                             "changes": [], "ambiguities": [], "effective": "immediately"}]
+    process_email(db, row, GmailRelayMailer(), gemini, clock())
+    assert row.outcome == "ignored" and row.reply_email_id is None

@@ -97,6 +97,7 @@ DEFAULTS: Dict[str, Any] = {
     "press_release_feeds": [f for f in DEFAULT_PRESS_RELEASE_FEEDS
                             if f["key"] in ("pr_businesswire", "pr_prn_earnings", "pr_prn_mergers", "pr_prn_health")],
     "disabled_sources": [],  # built-in source keys switched off
+    "squad_email_bcc": [],  # owner's blind copy of every email to squad_1 (set in the database, never in code)
     "score_weights": DEFAULT_SCORE_WEIGHTS,
     "enable_macro_trading": False,
     "gemini_daily_call_budget": 18,
@@ -150,6 +151,7 @@ SPEC: Dict[str, Spec] = {
     "supplementary_feeds": Spec("feeds", email_changeable=False),
     "press_release_feeds": Spec("feeds", email_changeable=False),
     "disabled_sources": Spec("list", email_changeable=False),
+    "squad_email_bcc": Spec("list", email_changeable=False),
     "score_weights": Spec("weights"),
     "enable_macro_trading": Spec("bool"),
     "gemini_daily_call_budget": Spec("int", 0, 1000),
