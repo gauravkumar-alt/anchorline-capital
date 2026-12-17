@@ -150,7 +150,7 @@ def store_item(db: Session, src: NewsSource, item: S.RawItem, cfg: Dict[str, Any
         event_uid=str(uuid.uuid4()), source_id=src.id, external_id=item.external_id[:256], content_hash=h,
         headline=item.headline[:1000], url=item.url, excerpt=(item.excerpt or "")[:MAX_EXCERPT_CHARS], source_category=item.category,
         published_at=pub, event_at=item.event_at, ingested_at=now, company=item.company, ticker=ticker,
-        classification=item.classification, is_macro=item.is_macro, cluster_id=cluster_id or str(uuid.uuid4()),
+        classification=(item.classification or None) and item.classification[:64], is_macro=item.is_macro, cluster_id=cluster_id or str(uuid.uuid4()),
         duplicate_status=dup_status, verification_status="corroborated" if related else "single_source",
         source_reliability=src.credibility, is_stale=stale,
         prefilter_status="skipped" if (stale or dup_status == "duplicate") else "pending",
@@ -222,7 +222,13 @@ def run_ingestion(db: Session, cfg: Dict[str, Any], http: httpx.Client, settings
         for it in items:
             if it.category in ("media", "press_release") and not it.ticker:
                 it.ticker = S.extract_ticker(f"{it.headline} {it.excerpt}", aliases)
-            ev = store_item(db, src, it, cfg, now)
+            try:
+                with db.begin_nested():  # one bad item must never block the rest of the feed
+                    ev = store_item(db, src, it, cfg, now)
+            except Exception as e:
+                record_event(db, "warning", "news", f"Skipped one item from {key}: {scrub(e)[:300]}",
+                             {"external_id": (it.external_id or "")[:256]})
+                continue
             if ev is None:
                 continue
             stats["new"] += 1

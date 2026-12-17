@@ -74,6 +74,7 @@ def db(settings):
     row = s.query(Configuration).one()
     row.values = {**row.values, "ir_feeds": dict(cs.DEFAULT_IR_FEEDS), "supplementary_feeds": list(cs.DEFAULT_SUPPLEMENTARY_FEEDS) + [TEST_MEDIA_FEED],
                   "press_release_feeds": list(cs.DEFAULT_PRESS_RELEASE_FEEDS), "disabled_sources": []}
+    row.effective_from = datetime(2026, 1, 1, tzinfo=UTC)  # valid for any frozen test clock, whatever today's date
     mc.store_calendar(s, calendar_rows())
     s.commit()
     yield s

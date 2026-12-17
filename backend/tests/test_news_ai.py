@@ -144,6 +144,28 @@ def test_source_failure_is_isolated_and_logged(db, settings):
     assert db.execute(select(SystemEvent).where(SystemEvent.component == "news")).first()
 
 
+def test_long_filing_classification_and_bad_item_do_not_block_feed(db, settings, monkeypatch):
+    _, cfg = cs.current_config(db)
+    long_cls = "8-K:" + ",".join(["1.01", "1.02", "2.01", "2.03", "3.02", "3.03", "4.01", "5.01", "5.02", "5.03", "5.06", "7.01", "9.01"])
+    assert len(long_cls) > 64
+    big = _item("sec_edgar", "regulatory", "https://sec/long", "8-K filed by Many Items Inc", classification=long_cls)
+    bad = _item("sec_edgar", "regulatory", "https://sec/bad", "8-K filed by Broken Inc")
+    after = _item("sec_edgar", "regulatory", "https://sec/after", "8-K filed by Later Inc")
+    from anchorline.news import ingest as I
+    real = I.store_item
+
+    def flaky(db_, src, it, cfg_, now):
+        if it.url == "https://sec/bad":
+            raise ValueError("simulated database rejection")
+        return real(db_, src, it, cfg_, now)
+    monkeypatch.setattr(I, "store_item", flaky)
+    stats = run_ingestion(db, cfg, None, settings, NOW, fetchers=_fetchers({"sec_edgar": [big, bad, after]}), force=True)
+    assert stats["new"] == 2
+    evs = {e.url: e for e in db.execute(select(NewsEvent)).scalars().all()}
+    assert len(evs["https://sec/long"].classification) <= 64 and "https://sec/after" in evs
+    assert db.execute(select(SystemEvent).where(SystemEvent.message.like("Skipped one item from sec_edgar%"))).first()
+
+
 def test_prefilter_rules(db, settings):
     _, cfg = cs.current_config(db)
     items = {
